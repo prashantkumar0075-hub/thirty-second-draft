@@ -5,7 +5,7 @@ A one-minute esports drafting mini game built for an event booth (Cloud9 × JetB
 Walk up, type your tag, and draft five heroes in a pro-style snake draft while an AI coach counter-picks you live. A short three-phase auto-battle then plays out, and you get one plain coaching line on why your draft won or lost, a score, and a place on the booth leaderboard.
 
 ## Why it fits a booth
-- **60 seconds a round.** Six seconds per pick, an instant AI reply, a ten-second battle you can skip.
+- **Thirty seconds of drafting, about a minute a round.** Five picks at six seconds each, an instant AI reply, a ten-second battle you can skip.
 - **Teaches the real skill.** Fans learn what pros practise: synergy, counters and win conditions, not mechanics.
 - **Touch first.** Big tap targets, portrait layout (720×1280 target), no keyboard needed after the tag.
 - **Repeatable.** A local top-10 board and a saveable result card keep the queue coming back.
