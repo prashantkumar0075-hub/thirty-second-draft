@@ -11,8 +11,8 @@ test('keys 1-9, 0, -, = map to all 12 heroes; other keys do nothing', () => {
 });
 
 test('pickAnnouncement names side, hero, role and what comes next', () => {
-  assert.equal(pickAnnouncement('blue', HEROES[0], 1), 'You picked Brine, Vanguard. Pick 2 of 10.');
-  assert.equal(pickAnnouncement('red', HEROES[1], 10), 'AI Coach picked Quarry, Vanguard. Draft complete.');
+  assert.equal(pickAnnouncement('blue', HEROES[0], 1), 'You picked Monsoon, Vanguard. Pick 2 of 10.');
+  assert.equal(pickAnnouncement('red', HEROES[1], 10), 'AI Coach picked Citadel, Vanguard. Draft complete.');
 });
 
 test('cueNotes: every cue is short and audible; unknown cue is silent', () => {

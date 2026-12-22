@@ -3,18 +3,18 @@
 export const ROLES = ['Vanguard', 'Striker', 'Arcanist', 'Warden', 'Skirmisher'];
 
 export const HEROES = [
-  { id: 'brine',    name: 'Brine',    role: 'Vanguard',   early: 3, late: 3, engage: 5, peel: 2, damage: 2, tags: ['engage', 'frontline'],      blurb: 'Tidal anchor who drags a whole fight onto his terms.' },
-  { id: 'quarry',   name: 'Quarry',   role: 'Vanguard',   early: 2, late: 4, engage: 2, peel: 5, damage: 2, tags: ['anti-dive', 'frontline'],   blurb: 'Stone bulwark. Divers bounce off him.' },
-  { id: 'kestrel',  name: 'Kestrel',  role: 'Striker',    early: 2, late: 5, engage: 1, peel: 1, damage: 5, tags: ['scaling', 'poke'],          blurb: 'Long-range marksman who owns the late game.' },
-  { id: 'marrow',   name: 'Marrow',   role: 'Striker',    early: 4, late: 3, engage: 2, peel: 1, damage: 4, tags: ['sustain', 'early'],         blurb: 'Lifestealing brawler who wins lane early.' },
-  { id: 'gale',     name: 'Gale',     role: 'Striker',    early: 3, late: 4, engage: 2, peel: 1, damage: 4, tags: ['mobility', 'skirmish'],     blurb: 'Dash-heavy gunner who never stands still.' },
-  { id: 'vantage',  name: 'Vantage',  role: 'Arcanist',   early: 3, late: 4, engage: 1, peel: 2, damage: 4, tags: ['poke', 'siege'],            blurb: 'Artillery caster who chips towers and teams.' },
-  { id: 'tallow',   name: 'Tallow',   role: 'Arcanist',   early: 3, late: 3, engage: 3, peel: 1, damage: 5, tags: ['burst', 'pick'],            blurb: 'Candle-witch who deletes one target per fight.' },
-  { id: 'halcyon',  name: 'Halcyon',  role: 'Arcanist',   early: 2, late: 5, engage: 3, peel: 3, damage: 4, tags: ['zone', 'scaling'],          blurb: 'Weather mage whose storms split late teamfights.' },
-  { id: 'ironleaf', name: 'Ironleaf', role: 'Warden',     early: 2, late: 4, engage: 1, peel: 5, damage: 1, tags: ['peel', 'sustain'],          blurb: 'Grove keeper who keeps carries alive.' },
-  { id: 'wren',     name: 'Wren',     role: 'Warden',     early: 4, late: 2, engage: 4, peel: 2, damage: 2, tags: ['engage', 'roam'],           blurb: 'Hook-and-roam support who starts fights.' },
-  { id: 'sable',    name: 'Sable',    role: 'Skirmisher', early: 3, late: 3, engage: 4, peel: 1, damage: 4, tags: ['dive', 'burst'],            blurb: 'Shadow assassin who jumps the backline.' },
-  { id: 'cinder',   name: 'Cinder',   role: 'Skirmisher', early: 5, late: 2, engage: 3, peel: 1, damage: 4, tags: ['early', 'skirmish'],        blurb: 'Ember duelist who snowballs the first minutes.' },
+  { id: 'brine',    name: 'Monsoon',    role: 'Vanguard',   early: 3, late: 3, engage: 5, peel: 2, damage: 2, tags: ['engage', 'frontline'],      blurb: 'Storm-front tank who drags a whole fight onto his terms.' },
+  { id: 'quarry',   name: 'Citadel',   role: 'Vanguard',   early: 2, late: 4, engage: 2, peel: 5, damage: 2, tags: ['anti-dive', 'frontline'],   blurb: 'Stone bulwark. Divers bounce off him.' },
+  { id: 'kestrel',  name: 'Skybolt',  role: 'Striker',    early: 2, late: 5, engage: 1, peel: 1, damage: 5, tags: ['scaling', 'poke'],          blurb: 'Long-range marksman who owns the late game.' },
+  { id: 'marrow',   name: 'Bloodfang',   role: 'Striker',    early: 4, late: 3, engage: 2, peel: 1, damage: 4, tags: ['sustain', 'early'],         blurb: 'Lifestealing brawler who wins lane early.' },
+  { id: 'gale',     name: 'Cyclone',     role: 'Striker',    early: 3, late: 4, engage: 2, peel: 1, damage: 4, tags: ['mobility', 'skirmish'],     blurb: 'Dash-heavy gunner who never stands still.' },
+  { id: 'vantage',  name: 'Meteor',  role: 'Arcanist',   early: 3, late: 4, engage: 1, peel: 2, damage: 4, tags: ['poke', 'siege'],            blurb: 'Artillery caster who chips towers and teams.' },
+  { id: 'tallow',   name: 'Nightshade',   role: 'Arcanist',   early: 3, late: 3, engage: 3, peel: 1, damage: 5, tags: ['burst', 'pick'],            blurb: 'Poison witch who deletes one target per fight.' },
+  { id: 'halcyon',  name: 'Tempest',  role: 'Arcanist',   early: 2, late: 5, engage: 3, peel: 3, damage: 4, tags: ['zone', 'scaling'],          blurb: 'Weather mage whose storms split late teamfights.' },
+  { id: 'ironleaf', name: 'Banyan', role: 'Warden',     early: 2, late: 4, engage: 1, peel: 5, damage: 1, tags: ['peel', 'sustain'],          blurb: 'Ancient-root guardian who keeps carries alive.' },
+  { id: 'wren',     name: 'Harpoon',     role: 'Warden',     early: 4, late: 2, engage: 4, peel: 2, damage: 2, tags: ['engage', 'roam'],           blurb: 'Hook-and-roam support who starts fights.' },
+  { id: 'sable',    name: 'Umbra',    role: 'Skirmisher', early: 3, late: 3, engage: 4, peel: 1, damage: 4, tags: ['dive', 'burst'],            blurb: 'Shadow assassin who jumps the backline.' },
+  { id: 'cinder',   name: 'Firebrand',   role: 'Skirmisher', early: 5, late: 2, engage: 3, peel: 1, damage: 4, tags: ['early', 'skirmish'],        blurb: 'Ember duelist who snowballs the first minutes.' },
 ];
 
 // Tag pairs that work together on the same team (weight = bonus).

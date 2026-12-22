@@ -62,6 +62,6 @@ The balance test (random drafting vs the AI wins 20–42%) passes unchanged.
 ## Reviewed or changed by hand
 
 - The first draft of the explainDraft counter test only checked the reply's counters were an array.
-  It was tightened to assert that Tallow answers Kestrel with "picks kill carries before they scale".
+  It was tightened to assert that Nightshade answers Skybolt with "picks kill carries before they scale".
 - The hero hover/focus rule set `outline:none`. That was removed so the new focus ring shows.
 - `.idea/` was added to `.gitignore`.

@@ -115,5 +115,5 @@ test('explainDraft: counters are into red final line-up; AI reply lists its coun
 test('explainLine reads as one sentence per pick', () => {
   const ex = explainDraft(['brine', 'tallow', 'kestrel', 'ironleaf', 'vantage'], ['quarry', 'sable', 'marrow', 'wren', 'halcyon']);
   const line = explainLine(ex[1]);
-  assert.match(line, /^Tallow: .*engage sets up burst.*Helped your .*AI answered with Marrow/);
+  assert.match(line, /^Nightshade: .*engage sets up burst.*Helped your .*AI answered with Bloodfang/);
 });
