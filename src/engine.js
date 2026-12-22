@@ -130,3 +130,42 @@ export function draftScore(result) {
   const quality = result.blue.synergy.score * 10 + result.blue.counter.score * 12 + result.blue.roles * 5;
   return Math.max(0, Math.round(quality + margin * 100 + (result.winner === 'blue' ? 200 : 0)));
 }
+
+const PHASES = [['early', 'early game'], ['mid', 'objective fights'], ['late', 'late teamfights']];
+
+// Pick-by-pick replay for the result screen. For each of blue's five picks,
+// in draft order: what it added (new synergy pairs, counters into red's final
+// line-up, the phase it lifted most) and the AI's next pick in reply.
+export function explainDraft(blue, red) {
+  const redSlots = PICK_ORDER.map((s, i) => (s === 'red' ? i : -1)).filter(i => i >= 0);
+  const blueSlots = PICK_ORDER.map((s, i) => (s === 'blue' ? i : -1)).filter(i => i >= 0);
+  const key = h => `${h.a}|${h.b}`;
+  return blue.map((id, n) => {
+    const before = blue.slice(0, n), after = blue.slice(0, n + 1);
+    const synBefore = new Set(synergyScore(before).hits.map(key));
+    const synergies = synergyScore(after).hits.filter(h => !synBefore.has(key(h))).map(h => h.why);
+    const ctrBefore = new Set(counterScore(before, red).hits.map(key));
+    const counters = counterScore(after, red).hits.filter(h => !ctrBefore.has(key(h)) && h.w > 0).map(h => h.why);
+    const a = evaluate(after, red), b = evaluate(before, red);
+    let phase = PHASES[0], gain = -Infinity;
+    for (const p of PHASES) { const d = a[p[0]] - b[p[0]]; if (d > gain + 1e-9) { gain = d; phase = p; } }
+    const slot = blueSlots[n];
+    const replyIndex = redSlots.findIndex(i => i > slot);
+    const replyId = replyIndex >= 0 ? red[replyIndex] : undefined;
+    let answer = null;
+    if (replyId) {
+      const hits = counterScore([replyId], [id]).hits.filter(h => h.w > 0).map(h => h.why);
+      answer = { id: replyId, name: byId[replyId].name, counters: hits };
+    }
+    return { id, name: byId[id].name, role: byId[id].role, synergies, counters, phase: phase[0], phaseLabel: phase[1], answer };
+  });
+}
+
+// One readable line per pick, used by the UI and the screen reader.
+export function explainLine(e) {
+  const gained = [...e.synergies, ...e.counters];
+  const what = gained.length ? gained.join('; ') : 'raw stats only, no new synergy or counter';
+  let reply = 'No AI reply after this pick.';
+  if (e.answer) reply = e.answer.counters.length ? `AI answered with ${e.answer.name} (${e.answer.counters[0]}).` : `AI answered with ${e.answer.name}.`;
+  return `${e.name}: ${what}. Helped your ${e.phaseLabel}. ${reply}`;
+}

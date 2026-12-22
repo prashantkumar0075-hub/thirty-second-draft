@@ -1,5 +1,5 @@
 import { HEROES, byId } from './heroes.js';
-import { PICK_ORDER, PICK_SECONDS, aiPick, autoPick, simulate, draftScore } from './engine.js';
+import { PICK_ORDER, PICK_SECONDS, aiPick, autoPick, simulate, draftScore, explainDraft, explainLine } from './engine.js';
 
 const $ = id => document.getElementById(id);
 const BOARD_KEY = 'tsd.leaderboard.v1';
@@ -125,8 +125,20 @@ function showResult() {
   $('result-tip').textContent = r.tip;
   const list = team => team.map(id => `${byId[id].name} <small>(${byId[id].role})</small>`).join('<br>');
   $('result-teams').innerHTML = `<div><b style="color:var(--blue)">You</b><br>${list(state.blue)}</div><div><b style="color:var(--red)">AI Coach</b><br>${list(state.red)}</div>`;
+  renderWhy();
   renderBoard($('board-result'), top, entry);
   show('screen-result');
+}
+
+function renderWhy() {
+  const ex = explainDraft(state.blue, state.red);
+  $('why-list').innerHTML = ex.map(e => {
+    const gained = [...e.synergies.map(s => `<span class="chip syn">${esc(s)}</span>`), ...e.counters.map(c => `<span class="chip ctr">${esc(c)}</span>`)];
+    const reply = e.answer ? `AI answer: <b>${esc(e.answer.name)}</b>${e.answer.counters.length ? ` <small>(${esc(e.answer.counters.join('; '))})</small>` : ''}` : 'No AI reply after this pick';
+    return `<li aria-label="${esc(explainLine(e))}"><div class="why-pick"><b>${esc(e.name)}</b> <small>${esc(e.role)}</small><span class="phase-tag">${esc(e.phaseLabel)}</span></div>
+      <div class="why-gain">${gained.length ? gained.join('') : '<span class="chip none">raw stats only</span>'}</div>
+      <div class="why-reply">${reply}</div></li>`;
+  }).join('');
 }
 
 function drawCard() {

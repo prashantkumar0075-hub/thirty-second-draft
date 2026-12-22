@@ -81,3 +81,39 @@ test('balance: random drafting loses to the AI more often than it wins', async (
   }
   assert.ok(wins / N < 0.42 && wins / N > 0.2, `random win rate ${wins / N}`);
 });
+
+import { explainDraft, explainLine } from '../src/engine.js';
+
+test('explainDraft: one entry per pick, in order, with phase and AI reply', () => {
+  const blue = ['brine', 'tallow', 'kestrel', 'ironleaf', 'vantage'];
+  const red = ['quarry', 'sable', 'marrow', 'wren', 'halcyon'];
+  const ex = explainDraft(blue, red);
+  assert.equal(ex.length, 5);
+  assert.deepEqual(ex.map(e => e.id), blue);
+  for (const e of ex) assert.ok(['early', 'mid', 'late'].includes(e.phase));
+  // Snake order B R R B B R R B B R: blue picks reply-to red picks 1,3,3,5,5.
+  assert.deepEqual(ex.map(e => e.answer && e.answer.id), ['quarry', 'marrow', 'marrow', 'halcyon', 'halcyon']);
+});
+
+test('explainDraft: credits a synergy to the pick that completes it, once', () => {
+  const ex = explainDraft(['brine', 'tallow', 'kestrel', 'ironleaf', 'vantage'], ['quarry', 'sable', 'marrow', 'wren', 'halcyon']);
+  assert.ok(ex[1].synergies.includes('engage sets up burst'));
+  assert.ok(!ex[0].synergies.includes('engage sets up burst'));
+  assert.ok(ex[3].synergies.includes('peel protects a scaling carry'));
+  assert.equal(ex.flatMap(e => e.synergies).filter(s => s === 'engage sets up burst').length, 1);
+});
+
+test('explainDraft: counters are into red final line-up; AI reply lists its counters', () => {
+  const ex = explainDraft(['quarry', 'brine', 'kestrel', 'ironleaf', 'halcyon'], ['sable', 'cinder', 'tallow', 'wren', 'vantage']);
+  assert.ok(ex[0].counters.includes('anti-dive shuts down divers'));
+  // Kestrel (scaling) is the 3rd blue pick; red's next pick is Tallow, whose 'pick' tag punishes scaling.
+  const kestrel = ex.find(e => e.id === 'kestrel');
+  assert.equal(kestrel.answer.id, 'tallow');
+  assert.ok(kestrel.answer.counters.includes('picks kill carries before they scale'));
+});
+
+test('explainLine reads as one sentence per pick', () => {
+  const ex = explainDraft(['brine', 'tallow', 'kestrel', 'ironleaf', 'vantage'], ['quarry', 'sable', 'marrow', 'wren', 'halcyon']);
+  const line = explainLine(ex[1]);
+  assert.match(line, /^Tallow: .*engage sets up burst.*Helped your .*AI answered with Marrow/);
+});
