@@ -1,4 +1,5 @@
 import { HEROES, byId } from './heroes.js';
+import { isKiosk, boardDay, needsReset, msUntilMidnight, attractIndex, KIOSK_IDLE_MS, ATTRACT_MS } from './booth.js';
 import { PICK_ORDER, PICK_SECONDS, aiPick, autoPick, simulate, draftScore, explainDraft, explainLine } from './engine.js';
 
 const $ = id => document.getElementById(id);
@@ -128,6 +129,7 @@ function showResult() {
   renderWhy();
   renderBoard($('board-result'), top, entry);
   show('screen-result');
+  armIdle();
 }
 
 function renderWhy() {
@@ -180,12 +182,48 @@ $('pool').addEventListener('click', e => {
   if (b && !b.disabled) { clearInterval(state.timer); commit('blue', b.dataset.id); }
 });
 $('btn-skip').addEventListener('click', showResult);
-$('btn-again').addEventListener('click', () => { show('screen-title'); renderBoard($('board-title'), loadBoard(), null); $('player-name').select(); });
+function toTitle() {
+  clearTimeout(kiosk.idle);
+  show('screen-title');
+  renderBoard($('board-title'), loadBoard(), null);
+  $('player-name').select();
+}
+$('btn-again').addEventListener('click', toTitle);
 $('btn-card').addEventListener('click', () => {
   const a = document.createElement('a');
   a.href = drawCard(); a.download = `thirty-second-draft-${state.name}.png`; a.click();
 });
 renderBoard($('board-title'), loadBoard(), null);
 
+// Booth kiosk mode: ?kiosk=1
+const DAY_KEY = 'tsd.boardDay.v1';
+const kiosk = { on: isKiosk(location.search), idle: null, tick: 0 };
+function armIdle() {
+  clearTimeout(kiosk.idle);
+  if (kiosk.on && $('screen-result').classList.contains('active')) kiosk.idle = setTimeout(toTitle, KIOSK_IDLE_MS);
+}
+function resetBoardIfNewDay() {
+  let day = null; try { day = localStorage.getItem(DAY_KEY); } catch { /* ignore */ }
+  const now = new Date();
+  if (needsReset(day, now)) {
+    try { localStorage.removeItem(BOARD_KEY); localStorage.setItem(DAY_KEY, boardDay(now)); } catch { /* ignore */ }
+    if ($('screen-title').classList.contains('active')) renderBoard($('board-title'), [], null);
+  }
+  setTimeout(resetBoardIfNewDay, msUntilMidnight(new Date()) + 1000);
+}
+function attract() {
+  const h = HEROES[attractIndex(kiosk.tick++, HEROES.length)];
+  $('attract').innerHTML = `<div class="emblem" style="background:var(--${h.role})">${initials(h.name)}</div><div><b>${h.name}</b> <small>${h.role}</small><br><span>${h.blurb}</span></div>`;
+}
+if (kiosk.on) {
+  document.body.classList.add('kiosk');
+  $('attract').hidden = false;
+  attract();
+  setInterval(() => { if ($('screen-title').classList.contains('active')) attract(); }, ATTRACT_MS);
+  ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, armIdle));
+  resetBoardIfNewDay();
+}
+
 // Test hook: lets automated QA read state without touching the game.
 window.__tsd = state;
+window.__tsdKiosk = kiosk;

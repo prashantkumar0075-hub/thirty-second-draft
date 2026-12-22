@@ -60,3 +60,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .why-gain{margin:4px 0}.chip{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;margin:2px 4px 2px 0;background:#1f2950}
 .chip.syn{color:var(--Vanguard)}.chip.ctr{color:var(--blue)}.chip.none{color:var(--muted)}
 .why-reply{color:var(--muted)}.why-reply b{color:var(--red)}
+.attract{display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:20px;animation:fade .4s ease}
+.attract .emblem{width:56px;height:56px;flex:none;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#0b1020}
+.attract span,.attract small{color:var(--muted)}
+body.kiosk button{min-height:76px;font-size:22px}
+body.kiosk .hero{min-height:168px}body.kiosk .hero .name{font-size:20px}
+body.kiosk input{font-size:26px;padding:18px}
