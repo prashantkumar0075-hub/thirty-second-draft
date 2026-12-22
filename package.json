@@ -1,0 +1,11 @@
+{
+  "name": "thirty-second-draft",
+  "version": "1.0.0",
+  "description": "A 60-second esports drafting mini game for event booths.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "serve": "python3 -m http.server 8080"
+  }
+}

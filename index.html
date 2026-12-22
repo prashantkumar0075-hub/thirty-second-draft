@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thirty-Second Draft</title>
+<meta name="claude:search" content="A one-minute esports drafting mini game for event booths. Players enter a tag, pick five original heroes in a snake draft against an AI counter-picker, then watch a short three-phase auto-battle and get one coaching tip and a leaderboard score. Dark navy arena look with role-coloured hero cards.">
+<link rel="icon" href="data:,">
+<meta name="description" content="A 60-second esports drafting mini game for event booths: pick five, beat the AI counter-pick, learn why.">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<main id="app" aria-live="polite">
+  <section id="screen-title" class="screen active">
+    <p class="kicker">Event booth mini game</p>
+    <h1>Thirty-Second<br><span>Draft</span></h1>
+    <p class="lede">Pick five heroes. An AI coach counter-picks you live. Then watch why your draft won or lost.</p>
+    <label class="name-row">Your tag
+      <input id="player-name" maxlength="14" autocomplete="off" placeholder="e.g. Aarav" required>
+    </label>
+    <button id="btn-start" class="primary">Start draft</button>
+    <ol class="how">
+      <li><b>6 seconds</b> per pick, snake order like the pros.</li>
+      <li><b>Synergy and counters</b> decide the fight, not luck alone.</li>
+      <li><b>One coaching tip</b> at the end. Beat the board.</li>
+    </ol>
+    <div id="board-title" class="board"></div>
+  </section>
+
+  <section id="screen-draft" class="screen">
+    <header class="draft-head">
+      <div class="side blue"><span>You</span><ol id="blue-slots" class="slots"></ol></div>
+      <div class="clock"><div id="turn-label">Your pick</div><div id="timer" class="timer">6</div><div id="pick-count" class="pick-count">Pick 1 of 10</div></div>
+      <div class="side red"><span>AI Coach</span><ol id="red-slots" class="slots"></ol></div>
+    </header>
+    <div id="pool" class="pool" role="list"></div>
+    <p id="ai-note" class="ai-note"></p>
+  </section>
+
+  <section id="screen-battle" class="screen">
+    <h2>Auto-battle</h2>
+    <div id="phases" class="phases"></div>
+    <button id="btn-skip" class="ghost">Skip to result</button>
+  </section>
+
+  <section id="screen-result" class="screen">
+    <h2 id="result-title"></h2>
+    <div id="result-score" class="score"></div>
+    <p id="result-tip" class="tip"></p>
+    <div id="result-teams" class="teams"></div>
+    <div class="actions">
+      <button id="btn-again" class="primary">Play again</button>
+      <button id="btn-card" class="ghost">Save result card</button>
+    </div>
+    <div id="board-result" class="board"></div>
+  </section>
+</main>
+<canvas id="card" width="720" height="1280" hidden></canvas>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+import { HEROES, byId } from './heroes.js';
+import { PICK_ORDER, PICK_SECONDS, aiPick, autoPick, simulate, draftScore } from './engine.js';
+
+const $ = id => document.getElementById(id);
+const BOARD_KEY = 'tsd.leaderboard.v1';
+const state = { name: '', blue: [], red: [], turn: 0, timer: null, left: PICK_SECONDS, seed: 1, result: null, battleTimers: [] };
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+
+function initials(name) { return name.slice(0, 2).toUpperCase(); }
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function renderPool() {
+  const taken = [...state.blue, ...state.red];
+  const yourTurn = PICK_ORDER[state.turn] === 'blue';
+  $('pool').innerHTML = HEROES.map(h => {
+    const side = state.blue.includes(h.id) ? 'taken-blue' : state.red.includes(h.id) ? 'taken-red' : '';
+    const disabled = taken.includes(h.id) || !yourTurn ? 'disabled' : '';
+    return `<button class="hero ${side}" data-id="${h.id}" role="listitem" ${disabled} aria-label="${h.name}, ${h.role}. ${h.blurb}">
+      <div class="emblem" style="background:var(--${h.role})">${initials(h.name)}</div>
+      <div class="name">${h.name}</div><div class="role">${h.role}</div>
+      <div class="tags">${h.tags.join(' · ')}</div></button>`;
+  }).join('');
+}
+
+function renderSlots() {
+  const slot = (team, i) => team[i] ? `<li class="filled">${byId[team[i]].name}</li>` : '<li></li>';
+  $('blue-slots').innerHTML = [0, 1, 2, 3, 4].map(i => slot(state.blue, i)).join('');
+  $('red-slots').innerHTML = [0, 1, 2, 3, 4].map(i => slot(state.red, i)).join('');
+  $('pick-count').textContent = `Pick ${Math.min(state.turn + 1, 10)} of 10`;
+}
+
+function startClock() {
+  clearInterval(state.timer);
+  state.left = PICK_SECONDS;
+  $('timer').textContent = state.left;
+  $('timer').classList.remove('low');
+  state.timer = setInterval(() => {
+    state.left -= 1;
+    $('timer').textContent = Math.max(0, state.left);
+    $('timer').classList.toggle('low', state.left <= 2);
+    if (state.left <= 0) {
+      clearInterval(state.timer);
+      const id = autoPick(state.blue, state.red, [...state.blue, ...state.red]);
+      $('ai-note').textContent = `Time ran out, so ${byId[id].name} was locked in for you.`;
+      commit('blue', id);
+    }
+  }, 1000);
+}
+
+function nextTurn() {
+  renderSlots();
+  if (state.turn >= PICK_ORDER.length) return finishDraft();
+  const side = PICK_ORDER[state.turn];
+  renderPool();
+  if (side === 'blue') {
+    $('turn-label').textContent = 'Your pick';
+    startClock();
+  } else {
+    clearInterval(state.timer);
+    $('turn-label').textContent = 'AI Coach picking';
+    $('timer').textContent = '…';
+    setTimeout(() => {
+      const id = aiPick(state.red, state.blue, [...state.blue, ...state.red]);
+      $('ai-note').textContent = `AI Coach takes ${byId[id].name}: ${byId[id].blurb}`;
+      commit('red', id);
+    }, 700);
+  }
+}
+
+function commit(side, id) {
+  if (!id || state.blue.includes(id) || state.red.includes(id) || PICK_ORDER[state.turn] !== side) return;
+  state[side].push(id);
+  state.turn += 1;
+  nextTurn();
+}
+
+function finishDraft() {
+  clearInterval(state.timer);
+  state.result = simulate(state.blue, state.red, state.seed);
+  show('screen-battle');
+  const r = state.result;
+  $('phases').innerHTML = r.phases.map((p, i) => `<div class="phase" id="ph-${i}"><b>${p.label}</b>
+    <div class="bar"><i style="width:50%"></i></div>
+    <div class="verdict">&nbsp;</div><small>Your odds: ${p.blueChance}%</small></div>`).join('');
+  state.battleTimers = r.phases.map((p, i) => setTimeout(() => {
+    const el = $(`ph-${i}`);
+    el.classList.add('on');
+    el.querySelector('i').style.width = `${p.blueChance}%`;
+    el.querySelector('.verdict').textContent = p.winner === 'blue' ? 'You take it' : 'AI Coach takes it';
+  }, 600 + i * 3000));
+  state.battleTimers.push(setTimeout(showResult, 600 + r.phases.length * 3000 + 400));
+}
+
+function loadBoard() {
+  try { return JSON.parse(localStorage.getItem(BOARD_KEY)) || []; } catch { return []; }
+}
+
+function saveScore(name, score) {
+  const board = loadBoard();
+  const entry = { name, score, at: Date.now() };
+  board.push(entry);
+  board.sort((a, b) => b.score - a.score || a.at - b.at);
+  const top = board.slice(0, 10);
+  try { localStorage.setItem(BOARD_KEY, JSON.stringify(top)); } catch { /* storage full or blocked: board stays in memory */ }
+  return { top, entry };
+}
+
+function renderBoard(el, top, mine) {
+  if (!top.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<h3>Today's board</h3><ol>${top.map(e => `<li class="${e === mine ? 'me' : ''}">${esc(e.name)} · ${e.score}</li>`).join('')}</ol>`;
+}
+
+function showResult() {
+  state.battleTimers.forEach(clearTimeout);
+  const r = state.result;
+  if (!r || r.shown) return;
+  r.shown = true;
+  const score = draftScore(r);
+  const { top, entry } = saveScore(state.name, score);
+  $('result-title').textContent = r.winner === 'blue' ? 'Your draft wins' : 'AI Coach wins';
+  $('result-score').textContent = score;
+  $('result-tip').textContent = r.tip;
+  const list = team => team.map(id => `${byId[id].name} <small>(${byId[id].role})</small>`).join('<br>');
+  $('result-teams').innerHTML = `<div><b style="color:var(--blue)">You</b><br>${list(state.blue)}</div><div><b style="color:var(--red)">AI Coach</b><br>${list(state.red)}</div>`;
+  renderBoard($('board-result'), top, entry);
+  show('screen-result');
+}
+
+function drawCard() {
+  const c = $('card'), g = c.getContext('2d'), r = state.result;
+  g.fillStyle = '#0b1020'; g.fillRect(0, 0, 720, 1280);
+  g.fillStyle = '#ffd166'; g.font = 'bold 64px system-ui'; g.fillText('Thirty-Second Draft', 48, 140);
+  g.fillStyle = '#eef2ff'; g.font = 'bold 48px system-ui';
+  g.fillText(r.winner === 'blue' ? `${state.name} beat the AI Coach` : `${state.name} vs the AI Coach`, 48, 240);
+  g.fillStyle = '#ffd166'; g.font = 'bold 120px system-ui'; g.fillText(String(draftScore(r)), 48, 400);
+  g.font = '32px system-ui'; g.fillStyle = '#9aa5c8';
+  state.blue.forEach((id, i) => g.fillText(`${byId[id].name} · ${byId[id].role}`, 48, 500 + i * 48));
+  g.fillStyle = '#eef2ff'; g.font = '30px system-ui';
+  wrap(g, r.tip, 48, 800, 620, 40);
+  return c.toDataURL('image/png');
+}
+
+function wrap(g, text, x, y, max, lh) {
+  let line = '';
+  for (const w of text.split(' ')) {
+    if (g.measureText(line + w).width > max) { g.fillText(line, x, y); line = ''; y += lh; }
+    line += w + ' ';
+  }
+  g.fillText(line, x, y);
+}
+
+function start() {
+  const name = $('player-name').value.trim();
+  if (!name) { $('player-name').focus(); $('player-name').reportValidity(); return; }
+  Object.assign(state, { name, blue: [], red: [], turn: 0, seed: Date.now() & 0xffffffff, result: null });
+  $('ai-note').textContent = '';
+  show('screen-draft');
+  nextTurn();
+}
+
+$('btn-start').addEventListener('click', start);
+$('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+$('pool').addEventListener('click', e => {
+  const b = e.target.closest('.hero');
+  if (b && !b.disabled) { clearInterval(state.timer); commit('blue', b.dataset.id); }
+});
+$('btn-skip').addEventListener('click', showResult);
+$('btn-again').addEventListener('click', () => { show('screen-title'); renderBoard($('board-title'), loadBoard(), null); $('player-name').select(); });
+$('btn-card').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = drawCard(); a.download = `thirty-second-draft-${state.name}.png`; a.click();
+});
+renderBoard($('board-title'), loadBoard(), null);
+
+// Test hook: lets automated QA read state without touching the game.
+window.__tsd = state;

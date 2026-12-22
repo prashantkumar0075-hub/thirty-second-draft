@@ -1,0 +1,53 @@
+:root{--bg:#0b1020;--panel:#141b33;--line:#273055;--text:#eef2ff;--muted:#9aa5c8;--blue:#3aa0ff;--red:#ff5a6e;--gold:#ffd166;
+--Vanguard:#4cc38a;--Striker:#ff9f43;--Arcanist:#a78bfa;--Warden:#38bdf8;--Skirmisher:#f472b6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(1200px 800px at 50% -10%,#1d2a5a,var(--bg));color:var(--text);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;min-height:100%;padding:20px 16px 32px}
+.screen{display:none;animation:fade .25s ease}.screen.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+h1{font-size:44px;line-height:1;margin:8px 0 12px;letter-spacing:-1px}h1 span{color:var(--gold)}
+h2{margin:8px 0 16px}
+.kicker{color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-size:12px;margin:24px 0 0}
+.lede{color:var(--muted);font-size:18px}
+.name-row{display:flex;flex-direction:column;gap:6px;margin:20px 0 12px;color:var(--muted);font-size:14px}
+input{font:inherit;font-size:20px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+button{font:inherit;font-weight:700;border:0;border-radius:14px;padding:16px 20px;cursor:pointer;min-height:56px;touch-action:manipulation}
+button.primary{background:linear-gradient(135deg,var(--blue),#6c5cff);color:#fff;width:100%;font-size:20px}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.how{color:var(--muted);padding-left:20px}.how b{color:var(--text)}
+.draft-head{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:start}
+.side span{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.side.blue span{color:var(--blue)}.side.red span{color:var(--red)}.side.red{text-align:right}
+.slots{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-direction:column;gap:4px}
+.slots li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px;min-height:30px}
+.slots li.filled{border-color:currentColor}
+.side.blue .slots li.filled{color:var(--blue)}.side.red .slots li.filled{color:var(--red)}
+.clock{text-align:center;min-width:110px}
+#turn-label{font-size:13px;color:var(--muted)}
+.timer{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--red)}
+.pick-count{font-size:12px;color:var(--muted)}
+.pool{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.hero{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:10px;text-align:left;color:var(--text);min-height:132px;position:relative}
+.hero .emblem{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-weight:800;color:#0b1020}
+.hero .name{font-size:17px;margin-top:6px}
+.hero .role{font-size:12px;color:var(--muted)}
+.hero .tags{font-size:11px;color:var(--muted);margin-top:4px}
+.hero:not(:disabled):hover,.hero:not(:disabled):focus-visible{border-color:var(--gold);outline:none}
+.hero.taken-blue{border-color:var(--blue)}.hero.taken-red{border-color:var(--red)}
+.ai-note{min-height:44px;color:var(--muted);margin-top:12px}
+.phases{display:flex;flex-direction:column;gap:14px}
+.phase{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;opacity:.35;transition:opacity .3s}
+.phase.on{opacity:1}
+.phase .bar{height:14px;border-radius:7px;background:var(--red);overflow:hidden;margin:10px 0 6px}
+.phase .bar i{display:block;height:100%;background:var(--blue);width:50%;transition:width 1.2s ease}
+.phase .verdict{font-weight:700}
+.score{font-size:48px;font-weight:800;color:var(--gold)}
+.tip{background:var(--panel);border-left:4px solid var(--gold);padding:12px 14px;border-radius:8px;font-size:18px}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.teams div{background:var(--panel);border-radius:12px;padding:10px;font-size:14px}
+.actions{display:grid;gap:10px}
+.board{margin-top:20px}.board h3{font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.board ol{padding-left:22px;margin:6px 0}.board li{padding:2px 0}.board li.me{color:var(--gold);font-weight:700}
+@media (max-width:420px){.pool{grid-template-columns:repeat(2,1fr)}h1{font-size:36px}.timer{font-size:44px}}
