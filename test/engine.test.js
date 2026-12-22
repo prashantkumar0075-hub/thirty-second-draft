@@ -106,7 +106,7 @@ test('explainDraft: credits a synergy to the pick that completes it, once', () =
 test('explainDraft: counters are into red final line-up; AI reply lists its counters', () => {
   const ex = explainDraft(['quarry', 'brine', 'kestrel', 'ironleaf', 'halcyon'], ['sable', 'cinder', 'tallow', 'wren', 'vantage']);
   assert.ok(ex[0].counters.includes('anti-dive shuts down divers'));
-  // Kestrel (scaling) is the 3rd blue pick; red's next pick is Tallow, whose 'pick' tag punishes scaling.
+  // Skybolt (scaling) is the 3rd blue pick; red's next pick is Nightshade, whose 'pick' tag punishes scaling.
   const kestrel = ex.find(e => e.id === 'kestrel');
   assert.equal(kestrel.answer.id, 'tallow');
   assert.ok(kestrel.answer.counters.includes('picks kill carries before they scale'));
