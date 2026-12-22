@@ -10,7 +10,9 @@
 <link rel="stylesheet" href="src/styles.css">
 </head>
 <body>
-<main id="app" aria-live="polite">
+<button id="btn-mute" class="mute" aria-pressed="false">Sound on</button>
+<div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<main id="app">
   <section id="screen-title" class="screen active">
     <p class="kicker">Event booth mini game</p>
     <h1>Thirty-Second<br><span>Draft</span></h1>
@@ -23,6 +25,7 @@
       <li><b>6 seconds</b> per pick, snake order like the pros.</li>
       <li><b>Synergy and counters</b> decide the fight, not luck alone.</li>
       <li><b>One coaching tip</b> at the end. Beat the board.</li>
+      <li><b>Keyboard:</b> keys 1&ndash;9, 0, &minus; and = pick the 12 heroes.</li>
     </ol>
     <div id="attract" class="attract" hidden></div>
     <div id="board-title" class="board"></div>

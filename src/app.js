@@ -1,9 +1,14 @@
 import { HEROES, byId } from './heroes.js';
+import { heroIndexForKey, HERO_KEYS, pickAnnouncement } from './a11y.js';
+import { createSound } from './sound.js';
 import { isKiosk, boardDay, needsReset, msUntilMidnight, attractIndex, KIOSK_IDLE_MS, ATTRACT_MS } from './booth.js';
 import { PICK_ORDER, PICK_SECONDS, aiPick, autoPick, simulate, draftScore, explainDraft, explainLine } from './engine.js';
 
 const $ = id => document.getElementById(id);
 const BOARD_KEY = 'tsd.leaderboard.v1';
+const sound = createSound(window.localStorage);
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function announce(text) { const a = $('announcer'); a.textContent = ''; setTimeout(() => { a.textContent = text; }, 30); }
 const state = { name: '', blue: [], red: [], turn: 0, timer: null, left: PICK_SECONDS, seed: 1, result: null, battleTimers: [] };
 
 function show(id) {
@@ -16,10 +21,10 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 function renderPool() {
   const taken = [...state.blue, ...state.red];
   const yourTurn = PICK_ORDER[state.turn] === 'blue';
-  $('pool').innerHTML = HEROES.map(h => {
+  $('pool').innerHTML = HEROES.map((h, i) => {
     const side = state.blue.includes(h.id) ? 'taken-blue' : state.red.includes(h.id) ? 'taken-red' : '';
     const disabled = taken.includes(h.id) || !yourTurn ? 'disabled' : '';
-    return `<button class="hero ${side}" data-id="${h.id}" role="listitem" ${disabled} aria-label="${h.name}, ${h.role}. ${h.blurb}">
+    return `<button class="hero ${side}" data-id="${h.id}" role="listitem" ${disabled} aria-label="${h.name}, ${h.role}. ${h.blurb} Key ${HERO_KEYS[i]}." aria-keyshortcuts="${HERO_KEYS[i]}"><kbd class="key" aria-hidden="true">${HERO_KEYS[i]}</kbd>
       <div class="emblem" style="background:var(--${h.role})">${initials(h.name)}</div>
       <div class="name">${h.name}</div><div class="role">${h.role}</div>
       <div class="tags">${h.tags.join(' · ')}</div></button>`;
@@ -59,6 +64,8 @@ function nextTurn() {
   if (side === 'blue') {
     $('turn-label').textContent = 'Your pick';
     startClock();
+    const first = $('pool').querySelector('.hero:not(:disabled)');
+    if (first && !$('pool').contains(document.activeElement)) first.focus({ preventScroll: true });
   } else {
     clearInterval(state.timer);
     $('turn-label').textContent = 'AI Coach picking';
@@ -75,6 +82,8 @@ function commit(side, id) {
   if (!id || state.blue.includes(id) || state.red.includes(id) || PICK_ORDER[state.turn] !== side) return;
   state[side].push(id);
   state.turn += 1;
+  sound.play(side === 'blue' ? 'pick' : 'lock');
+  announce(pickAnnouncement(side, byId[id], state.turn));
   nextTurn();
 }
 
@@ -83,6 +92,7 @@ function finishDraft() {
   state.result = simulate(state.blue, state.red, state.seed);
   show('screen-battle');
   const r = state.result;
+  const step = reducedMotion() ? 1500 : 3000;
   $('phases').innerHTML = r.phases.map((p, i) => `<div class="phase" id="ph-${i}"><b>${p.label}</b>
     <div class="bar"><i style="width:50%"></i></div>
     <div class="verdict">&nbsp;</div><small>Your odds: ${p.blueChance}%</small></div>`).join('');
@@ -91,8 +101,9 @@ function finishDraft() {
     el.classList.add('on');
     el.querySelector('i').style.width = `${p.blueChance}%`;
     el.querySelector('.verdict').textContent = p.winner === 'blue' ? 'You take it' : 'AI Coach takes it';
-  }, 600 + i * 3000));
-  state.battleTimers.push(setTimeout(showResult, 600 + r.phases.length * 3000 + 400));
+    announce(`${p.label}: ${p.winner === 'blue' ? 'you take it' : 'AI Coach takes it'}.`);
+  }, 600 + i * step));
+  state.battleTimers.push(setTimeout(showResult, 600 + r.phases.length * step + 400));
 }
 
 function loadBoard() {
@@ -127,6 +138,8 @@ function showResult() {
   const list = team => team.map(id => `${byId[id].name} <small>(${byId[id].role})</small>`).join('<br>');
   $('result-teams').innerHTML = `<div><b style="color:var(--blue)">You</b><br>${list(state.blue)}</div><div><b style="color:var(--red)">AI Coach</b><br>${list(state.red)}</div>`;
   renderWhy();
+  sound.play(r.winner === 'blue' ? 'win' : 'lose');
+  announce(`${r.winner === 'blue' ? 'Your draft wins' : 'AI Coach wins'}. Score ${score}. ${r.tip}`);
   renderBoard($('board-result'), top, entry);
   show('screen-result');
   armIdle();
@@ -194,6 +207,26 @@ $('btn-card').addEventListener('click', () => {
   a.href = drawCard(); a.download = `thirty-second-draft-${state.name}.png`; a.click();
 });
 renderBoard($('board-title'), loadBoard(), null);
+
+// Keyboard play: 1-9, 0, -, = pick heroes in roster order on your turn.
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input, textarea')) return;
+  if (!$('screen-draft').classList.contains('active') || PICK_ORDER[state.turn] !== 'blue') return;
+  const i = heroIndexForKey(e.key);
+  if (i < 0) return;
+  const id = HEROES[i].id;
+  if (state.blue.includes(id) || state.red.includes(id)) { announce(`${HEROES[i].name} is already taken.`); return; }
+  e.preventDefault(); clearInterval(state.timer); commit('blue', id);
+});
+
+// Mute toggle
+function renderMute() {
+  const b = $('btn-mute');
+  b.setAttribute('aria-pressed', String(sound.muted));
+  b.textContent = sound.muted ? 'Sound off' : 'Sound on';
+}
+$('btn-mute').addEventListener('click', () => { sound.toggle(); renderMute(); if (!sound.muted) sound.play('pick'); });
+renderMute();
 
 // Booth kiosk mode: ?kiosk=1
 const DAY_KEY = 'tsd.boardDay.v1';
