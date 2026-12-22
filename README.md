@@ -22,6 +22,14 @@ Twelve original heroes across five roles (Vanguard, Striker, Arcanist, Warden, S
 ## The AI coach
 For each open hero the AI computes its expected share of the three phases, then subtracts the best single reply you could make. Measured over 2,000 simulated drafts, a player who picks at random beats it about a third of the time, so good drafting is what wins.
 
+## Booth setup
+Play it live: https://prashantkumar0075-hub.github.io/thirty-second-draft/
+
+- **Game screen:** `/?kiosk=1`. Returns to the title after 45 s idle on the result screen, runs an attract loop of hero cards on the title, uses larger touch targets and clears the board at local midnight.
+- **Second monitor:** `/?board=1` in another window on the same machine shows today's live top 10. It updates as soon as a game ends, through local storage, so it works with no Wi-Fi.
+- **Accessible:** keys 1–9, 0, - and = pick the 12 heroes. Reduced-motion is respected, every pick is announced to screen readers, and short sound cues have a mute toggle.
+- **Why panel:** after each game it shows what each of your five picks added and how the AI answered it.
+
 ## Run it
 ```
 python3 -m http.server 8080
@@ -32,10 +40,10 @@ Then open http://localhost:8080. No build step and no dependencies.
 ```
 npm test
 ```
-Ten tests cover the roster data, draft order, AI legality across 200 full drafts, counter-picking, deterministic replays, scoring and balance.
+22 tests cover the roster data, draft order, AI legality across 200 full drafts, counter-picking, deterministic replays, scoring, balance, the pick-by-pick replay, kiosk timing and midnight reset, keyboard mapping, announcements and sound cues.
 
 ## Built with JetBrains
-_Written up after the JetBrains build pass._
+The project was set up, opened and reviewed in **WebStorm 2026.3.2**, using its JavaScript tooling, the built-in test runner for `node --test`, Git integration and the diff viewer. The build-pass features were written by an AI coding agent (Claude Code) working in the same project, following the task list in `docs/junie-tasks.md`. See [`docs/workflow.md`](docs/workflow.md) for what each task produced and the before/after test counts.
 
 ## License
 MIT. See LICENSE.

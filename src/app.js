@@ -189,7 +189,7 @@ function start() {
 }
 
 $('btn-start').addEventListener('click', start);
-$('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
+$('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); start(); } });
 $('pool').addEventListener('click', e => {
   const b = e.target.closest('.hero');
   if (b && !b.disabled) { clearInterval(state.timer); commit('blue', b.dataset.id); }
@@ -227,6 +227,22 @@ function renderMute() {
 }
 $('btn-mute').addEventListener('click', () => { sound.toggle(); renderMute(); if (!sound.muted) sound.play('pick'); });
 renderMute();
+
+// Booth second monitor: ?board=1 shows only the live top 10, updated from
+// the game window on the same machine through localStorage (no Wi-Fi needed).
+if (new URLSearchParams(location.search).get('board') === '1') {
+  document.body.classList.add('board-mode');
+  show('screen-board');
+  const paint = () => {
+    const top = loadBoard();
+    $('board-live').innerHTML = top.length
+      ? `<ol>${top.map((e, i) => `<li class="${i === 0 ? 'lead' : ''}"><span>${i + 1}</span><b>${esc(e.name)}</b><em>${e.score}</em></li>`).join('')}</ol>`
+      : '<p class="empty">No scores yet today. Be the first.</p>';
+  };
+  paint();
+  window.addEventListener('storage', e => { if (e.key === BOARD_KEY || e.key === null) paint(); });
+  setInterval(paint, 5000);
+}
 
 // Booth kiosk mode: ?kiosk=1
 const DAY_KEY = 'tsd.boardDay.v1';

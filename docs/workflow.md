@@ -53,6 +53,12 @@ The balance test (random drafting vs the AI wins 20–42%) passes unchanged.
      result screen returned to the title after 45 s idle.
    - The browser console had no errors or warnings.
 
+## After the pass
+- `?board=1` second-monitor leaderboard (live top 10 from local storage, no Wi-Fi).
+- Bug found while recording the demo: pressing Enter in the tag box started the game *and* picked
+  the first hero, because the same Enter also reached the newly focused hero button. Fixed with
+  `preventDefault()`.
+
 ## Reviewed or changed by hand
 
 - The first draft of the explainDraft counter test only checked the reply's counters were an array.
