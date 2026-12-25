@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Thirty-Second Draft</title>
+<title>Hero Draft Arena: 30-Second AI Showdown</title>
 <meta name="claude:search" content="A one-minute esports drafting mini game for event booths. Players enter a tag, pick five original heroes in a snake draft against an AI counter-picker, then watch a short three-phase auto-battle and get one coaching tip and a leaderboard score. Dark navy arena look with role-coloured hero cards.">
 <link rel="icon" href="data:,">
 <meta name="description" content="A thirty-second esports draft for event booths: five picks, six seconds each, beat the AI counter-pick and learn why. About a minute a round.">
@@ -14,8 +14,8 @@
 <div id="announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 <main id="app">
   <section id="screen-title" class="screen active">
-    <p class="kicker">Event booth mini game</p>
-    <h1>Thirty-Second<br><span>Draft</span></h1>
+    <p class="kicker">30-Second AI Showdown &middot; Event booth mini game</p>
+    <h1>Hero Draft<br><span>Arena</span></h1>
     <p class="lede">Pick five heroes. An AI coach counter-picks you live. Then watch why your draft won or lost.</p>
     <label class="name-row">Your tag
       <input id="player-name" maxlength="14" autocomplete="off" placeholder="e.g. Aarav" required>
@@ -63,7 +63,7 @@
     <div id="board-result" class="board"></div>
   </section>
   <section id="screen-board" class="screen">
-    <p class="kicker">Thirty-Second Draft &middot; booth leaderboard</p>
+    <p class="kicker">Hero Draft Arena &middot; booth leaderboard</p>
     <h1>Today's <span>top 10</span></h1>
     <div id="board-live" class="board-live" aria-live="polite"></div>
     <p class="lede">Beat the AI coach. Make the board.</p>

@@ -159,7 +159,7 @@ function renderWhy() {
 function drawCard() {
   const c = $('card'), g = c.getContext('2d'), r = state.result;
   g.fillStyle = '#0b1020'; g.fillRect(0, 0, 720, 1280);
-  g.fillStyle = '#ffd166'; g.font = 'bold 64px system-ui'; g.fillText('Thirty-Second Draft', 48, 140);
+  g.fillStyle = '#ffd166'; g.font = 'bold 64px system-ui'; g.fillText('Hero Draft Arena', 48, 140); g.font = 'bold 28px system-ui'; g.fillText('30-Second AI Showdown', 48, 182);
   g.fillStyle = '#eef2ff'; g.font = 'bold 48px system-ui';
   g.fillText(r.winner === 'blue' ? `${state.name} beat the AI Coach` : `${state.name} vs the AI Coach`, 48, 240);
   g.fillStyle = '#ffd166'; g.font = 'bold 120px system-ui'; g.fillText(String(draftScore(r)), 48, 400);
@@ -204,7 +204,7 @@ function toTitle() {
 $('btn-again').addEventListener('click', toTitle);
 $('btn-card').addEventListener('click', () => {
   const a = document.createElement('a');
-  a.href = drawCard(); a.download = `thirty-second-draft-${state.name}.png`; a.click();
+  a.href = drawCard(); a.download = `hero-draft-arena-${state.name}.png`; a.click();
 });
 renderBoard($('board-title'), loadBoard(), null);
 

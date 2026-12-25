@@ -1,4 +1,4 @@
-// Original roster for Thirty-Second Draft. All names, roles and kits are original.
+// Original roster for Hero Draft Arena. All names, roles and kits are original.
 // Stats are 1-5. Tags drive synergy and counter logic.
 export const ROLES = ['Vanguard', 'Striker', 'Arcanist', 'Warden', 'Skirmisher'];
 

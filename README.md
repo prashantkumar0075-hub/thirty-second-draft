@@ -1,4 +1,4 @@
-# Thirty-Second Draft
+# Hero Draft Arena: 30-Second AI Showdown
 
 A one-minute esports drafting mini game built for an event booth (Cloud9 × JetBrains, Category 3: Event Mini Game).
 
@@ -23,7 +23,7 @@ Twelve original heroes across five roles (Vanguard, Striker, Arcanist, Warden, S
 For each open hero the AI computes its expected share of the three phases, then subtracts the best single reply you could make. Measured over 2,000 simulated drafts, a player who picks at random beats it about a third of the time, so good drafting is what wins.
 
 ## Booth setup
-Play it live: https://prashantkumar0075-hub.github.io/thirty-second-draft/
+Play it live: https://prashantkumar0075-hub.github.io/thirty-second-draft/ (the original stable URL is retained so existing submissions and bookmarks keep working).
 
 - **Game screen:** `/?kiosk=1`. Returns to the title after 45 s idle on the result screen, runs an attract loop of hero cards on the title, uses larger touch targets and clears the board at local midnight.
 - **Second monitor:** `/?board=1` in another window on the same machine shows today's live top 10. It updates as soon as a game ends, through local storage, so it works with no Wi-Fi.
