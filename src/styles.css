@@ -79,3 +79,8 @@ body.board-mode main{max-width:1100px}body.board-mode .mute{display:none}
 .board-live li span{color:var(--muted);font-weight:800}.board-live li em{font-style:normal;font-weight:800;color:var(--gold)}
 .board-live li.lead{border-color:var(--gold);font-size:38px}
 .board-live .empty{font-size:28px;color:var(--muted)}
+
+/* Keep the fixed sound control clear of mobile headings and game controls. */
+@media (max-width: 900px){main{padding-top:64px}#screen-title .kicker{margin-top:8px}body.board-mode main{padding-top:20px}}
+body.kiosk .mute{min-height:44px;font-size:13px}
+.attract[hidden]{display:none}
