@@ -195,7 +195,15 @@ $('pool').addEventListener('click', e => {
   if (b && !b.disabled) { clearInterval(state.timer); commit('blue', b.dataset.id); }
 });
 $('btn-skip').addEventListener('click', showResult);
+function clearCardDownload() {
+  const previous = $('card-download-link');
+  if (previous) {
+    URL.revokeObjectURL(previous.href);
+    previous.remove();
+  }
+}
 function toTitle() {
+  clearCardDownload();
   clearTimeout(kiosk.idle);
   show('screen-title');
   renderBoard($('board-title'), loadBoard(), null);
@@ -203,8 +211,20 @@ function toTitle() {
 }
 $('btn-again').addEventListener('click', toTitle);
 $('btn-card').addEventListener('click', () => {
+  clearCardDownload();
+  // Keep a real, accessible download link available if automatic saving is blocked.
+  const png = drawCard();
+  const bytes = Uint8Array.from(atob(png.split(',')[1]), ch => ch.charCodeAt(0));
   const a = document.createElement('a');
-  a.href = drawCard(); a.download = `hero-draft-arena-${state.name}.png`; a.click();
+  a.id = 'card-download-link';
+  a.href = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  a.download = `hero-draft-arena-${state.name}.png`;
+  a.textContent = 'Download PNG if the card did not save';
+  a.style.color = 'var(--blue)';
+  a.style.textAlign = 'center';
+  $('btn-card').insertAdjacentElement('afterend', a);
+  a.click();
+  announce('Result card ready. If it did not save, use the download PNG link.');
 });
 renderBoard($('board-title'), loadBoard(), null);
 
