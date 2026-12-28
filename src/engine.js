@@ -5,13 +5,32 @@ export const PICK_ORDER = ['blue', 'red', 'red', 'blue', 'blue', 'red', 'red', '
 export const PICK_SECONDS = 6;
 
 // Deterministic PRNG so a given seed always replays the same battle.
+// The seed is mixed first: plain xorshift gave small seeds a near-zero first
+// roll, which handed the player the opening phase and hid how hard the AI was.
 export function rng(seed) {
-  let s = (seed >>> 0) || 1;
+  let a = seed >>> 0;
   return () => {
-    s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
-    return s / 4294967296;
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Three coaches. Each win sends the player on to the next one. `span` is how far
+// down its own list of best moves the coach may go, so the first one leaves gaps.
+export const COACHES = [
+  { name: 'Scrim Coach', short: 'Scrim', span: [1, 4], bonus: 1 },
+  { name: 'Playoff Coach', short: 'Playoff', span: [0, 3], bonus: 1.25 },
+  { name: 'Finals Coach', short: 'Finals', span: [0, 1], bonus: 1.5 },
+];
+// The coach's move varies by game but not by replay: same seed, same choices.
+export function coachRank(coach, seed, turn) {
+  const [lo, hi] = COACHES[coach].span;
+  return lo + Math.floor(rng((seed ^ Math.imul(turn + 1, 0x9e3779b1)) >>> 0)() * (hi - lo + 1));
+}
+const SWING = 6; // how far the drafts must differ before a phase is one-sided
 
 const tagsOf = team => team.flatMap(id => byId[id].tags);
 const sum = (team, k) => team.reduce((t, id) => t + byId[id][k], 0);
@@ -46,38 +65,37 @@ export function roleScore(team) {
 export function evaluate(team, enemy) {
   const syn = synergyScore(team), ctr = counterScore(team, enemy);
   return {
-    early: sum(team, 'early') + 0.5 * sum(team, 'engage'),
-    mid: 0.6 * sum(team, 'damage') + 0.6 * sum(team, 'engage') + syn.score,
-    late: sum(team, 'late') + 0.5 * sum(team, 'peel') + 0.5 * sum(team, 'damage'),
+    early: sum(team, 'early') + 0.4 * sum(team, 'engage') + 0.5 * syn.score,
+    mid: 0.6 * sum(team, 'damage') + 0.6 * sum(team, 'engage') + 1.4 * syn.score,
+    late: sum(team, 'late') + 0.4 * sum(team, 'peel') + 0.4 * sum(team, 'damage') + syn.score,
     synergy: syn, counter: ctr, roles: roleScore(team),
   };
 }
 
-const phaseEdge = (a, b, key) => (a[key] + a.counter.score + a.roles * 0.3) - (b[key] + b.counter.score + b.roles * 0.3);
+const phaseEdge = (a, b, key) => (a[key] + 0.7 * a.counter.score + a.roles * 0.3) - (b[key] + 0.7 * b.counter.score + b.roles * 0.3);
 
 // Expected share of the three phases team wins against enemy (no randomness).
 export function expectedWin(team, enemy) {
   const a = evaluate(team, enemy), b = evaluate(enemy, team);
-  return ['early', 'mid', 'late'].reduce((t, k) => t + 1 / (1 + Math.exp(-phaseEdge(a, b, k) / 4)), 0) / 3;
+  return ['early', 'mid', 'late'].reduce((t, k) => t + 1 / (1 + Math.exp(-phaseEdge(a, b, k) / SWING)), 0) / 3;
 }
 
-// AI pick: take the open hero that most raises the AI's expected win, then
-// subtract the best reply the player could make with one more pick.
-export function aiPick(aiTeam, playerTeam, taken, lookahead = 1) {
+// AI pick: score every open hero by how much it raises the AI's expected win,
+// minus half the best single reply the player could make. `rank` picks how
+// far down that list to play; 0 is the best move.
+export function aiPick(aiTeam, playerTeam, taken, lookahead = 1, rank = 0) {
   const open = HEROES.filter(h => !taken.includes(h.id));
-  let best = null;
-  for (const h of open) {
+  const scored = open.map(h => {
     const team = [...aiTeam, h.id];
     let value = expectedWin(team, playerTeam);
     if (lookahead && playerTeam.length < 5) {
-      const replies = open.filter(o => o.id !== h.id);
-      let worst = 0;
-      for (const o of replies) worst = Math.max(worst, expectedWin([...playerTeam, o.id], team));
-      value -= 0.5 * worst;
+      let reply = 0;
+      for (const o of open) if (o.id !== h.id) reply = Math.max(reply, expectedWin([...playerTeam, o.id], team));
+      value -= 0.5 * reply;
     }
-    if (!best || value > best.value + 1e-9 || (Math.abs(value - best.value) <= 1e-9 && h.id < best.id)) best = { id: h.id, value };
-  }
-  return best ? best.id : null;
+    return { id: h.id, value };
+  }).sort((x, y) => y.value - x.value || (x.id < y.id ? -1 : 1));
+  return scored[Math.min(rank, scored.length - 1)]?.id ?? null;
 }
 
 // Timeout pick for the player: the highest-value open hero for their own team.
@@ -94,7 +112,7 @@ export function simulate(blue, red, seed = 1) {
   for (const [key, label] of [['early', 'Early skirmish'], ['mid', 'Objective fight'], ['late', 'Final teamfight']]) {
     const gap = phaseEdge(b, d, key);
     const lead = blueGold * 0.05;
-    const p = 1 / (1 + Math.exp(-(gap + lead) / 4));
+    const p = 1 / (1 + Math.exp(-(gap + lead) / SWING));
     const blueWins = r() < p;
     blueGold += blueWins ? 3 : -3;
     phases.push({ key, label, blueChance: Math.round(p * 100), winner: blueWins ? 'blue' : 'red' });
@@ -125,10 +143,10 @@ export function coachingTip(blue, red, b, d, winner) {
   return 'You won on raw stats. Add a synergy pair to make the win repeatable.';
 }
 
-export function draftScore(result) {
+export function draftScore(result, coach = 2) {
   const margin = result.phases.filter(p => p.winner === 'blue').length;
   const quality = result.blue.synergy.score * 10 + result.blue.counter.score * 12 + result.blue.roles * 5;
-  return Math.max(0, Math.round(quality + margin * 100 + (result.winner === 'blue' ? 200 : 0)));
+  return Math.max(0, Math.round((quality + margin * 100 + (result.winner === 'blue' ? 200 : 0)) * COACHES[coach].bonus));
 }
 
 const PHASES = [['early', 'early game'], ['mid', 'objective fights'], ['late', 'late teamfights']];
@@ -168,4 +186,99 @@ export function explainLine(e) {
   let reply = 'No AI reply after this pick.';
   if (e.answer) reply = e.answer.counters.length ? `AI answered with ${e.answer.name} (${e.answer.counters[0]}).` : `AI answered with ${e.answer.name}.`;
   return `${e.name}: ${what}. Helped your ${e.phaseLabel}. ${reply}`;
+}
+
+// ---------------------------------------------------------------- coaching
+
+const holder = (team, tag, not) => team.find(id => id !== not && byId[id].tags.includes(tag)) ?? team.find(id => byId[id].tags.includes(tag));
+
+// What an open hero would do for a team right now: teammates it links with,
+// enemies it beats and enemies that beat it. Shown on the cards while drafting.
+export function pickHints(id, team, enemy) {
+  const links = [], beats = [], fears = [];
+  const had = new Set(synergyScore(team).hits);
+  for (const s of synergyScore([...team, id]).hits) {
+    if (had.has(s)) continue;
+    const mate = team.find(t => (byId[t].tags.includes(s.a) && byId[id].tags.includes(s.b)) || (byId[t].tags.includes(s.b) && byId[id].tags.includes(s.a)));
+    links.push({ hero: mate ?? null, why: s.why, w: s.w });
+  }
+  for (const c of COUNTERS) {
+    if (c.w <= 0) continue;
+    if (byId[id].tags.includes(c.a)) for (const e of enemy) if (byId[e].tags.includes(c.b)) beats.push({ hero: e, why: c.why });
+    if (byId[id].tags.includes(c.b)) for (const e of enemy) if (byId[e].tags.includes(c.a)) fears.push({ hero: e, why: c.why });
+  }
+  return { links, beats, fears };
+}
+
+// Finish a draft from the current position. The player keeps their later picks
+// when those heroes are still open; the AI answers the new board from scratch.
+function playOut(blue, red, turn, later, coach, seed) {
+  const b = [...blue], r = [...red], plan = [...later];
+  for (let t = turn; t < PICK_ORDER.length; t++) {
+    const taken = [...b, ...r];
+    if (PICK_ORDER[t] === 'red') { r.push(aiPick(r, b, taken, 1, coachRank(coach, seed, t))); continue; }
+    let id = null;
+    while (plan.length && !id) { const n = plan.shift(); if (!taken.includes(n)) id = n; }
+    b.push(id ?? autoPick(b, r, taken));
+  }
+  return { blue: b, red: r };
+}
+
+// Rewind: the single pick that would have helped most. Every other hero open at
+// each of the player's five picks is tried, the rest of the draft is replayed
+// with the AI answering again, and the full drafts are compared by expected win.
+export function findRewind(blue, red, coach = 2, seed = 1) {
+  const before = expectedWin(blue, red);
+  let best = null, tried = 0;
+  PICK_ORDER.forEach((side, slot) => {
+    if (side !== 'blue') return;
+    const n = PICK_ORDER.slice(0, slot).filter(s => s === 'blue').length;
+    const b = blue.slice(0, n), r = red.slice(0, slot - n);
+    for (const h of HEROES) {
+      if (h.id === blue[n] || b.includes(h.id) || r.includes(h.id)) continue;
+      const line = playOut([...b, h.id], r, slot + 1, blue.slice(n + 1), coach, seed);
+      const after = expectedWin(line.blue, line.red);
+      tried += 1;
+      if (!best || after > best.after + 1e-9) best = { slot, pick: n, from: blue[n], to: h.id, after, blue: line.blue, red: line.red };
+    }
+  });
+  return { ...best, before, tried, gain: best.after - before };
+}
+
+export function rewindLine(rw) {
+  const pct = x => `${Math.round(x * 100)}%`;
+  const h = byId[rw.to];
+  if (rw.gain < 0.01) return `No single swap beats this draft. ${rw.tried} were tried.`;
+  const hits = pickHints(rw.to, rw.blue.filter(id => id !== rw.to), rw.red);
+  const why = hits.links[0]?.why ?? hits.beats[0]?.why ?? `${h.name} is worth more than ${byId[rw.from].name} into that line-up`;
+  return `Pick ${rw.pick + 1}: ${h.name} instead of ${byId[rw.from].name}. Your odds go from ${pct(rw.before)} to ${pct(rw.after)}, because ${why}.`;
+}
+
+// Moments for the arena: which hero carries each link or counter.
+export function battleMoments(blue, red) {
+  const out = [];
+  const add = (side, team, enemy) => {
+    for (const s of synergyScore(team).hits) { const a = holder(team, s.a), b = holder(team, s.b, a); if (a !== b) out.push({ kind: 'link', side, from: a, to: b, why: s.why, w: s.w }); }
+    for (const c of counterScore(team, enemy).hits) if (c.w > 0) out.push({ kind: 'hit', side, from: holder(team, c.a), to: holder(enemy, c.b), why: c.why, w: c.w });
+  };
+  add('blue', blue, red); add('red', red, blue);
+  return out.sort((x, y) => y.w - x.w);
+}
+
+// ---------------------------------------------------------- take-home links
+
+const CODE = '0123456789ab';
+// A finished draft as a short text code for the link behind the QR code.
+export function encodeDraft({ blue, seed, name, score, coach = 0 }) {
+  const picks = blue.map(id => CODE[HEROES.findIndex(h => h.id === id)]).join('');
+  return new URLSearchParams({ p: picks, s: (seed >>> 0).toString(36), t: name.slice(0, 14), n: String(score), c: String(coach) }).toString();
+}
+
+export function decodeDraft(text) {
+  const q = new URLSearchParams(String(text).replace(/^#/, ''));
+  const picks = q.get('p') ?? '', seed = parseInt(q.get('s') ?? '', 36), score = Number(q.get('n') || NaN), coach = Number(q.get('c') ?? 0);
+  const blue = [...picks].map(c => HEROES[CODE.indexOf(c)]?.id);
+  if (blue.length !== 5 || blue.some(id => !id) || new Set(blue).size !== 5) return null;
+  if (!Number.isFinite(seed) || !Number.isInteger(score) || score < 0 || score > 5000 || !COACHES[coach]) return null;
+  return { blue, seed: seed >>> 0, name: (q.get('t') || 'A friend').slice(0, 14), score, coach };
 }

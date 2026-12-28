@@ -65,3 +65,10 @@ The balance test (random drafting vs the AI wins 20–42%) passes unchanged.
   It was tightened to assert that Nightshade answers Skybolt with "picks kill carries before they scale".
 - The hero hover/focus rule set `outline:none`. That was removed so the new focus ring shows.
 - `.idea/` was added to `.gitignore`.
+
+## Second pass, 28 December 2026
+Written by the same AI coding agent outside the IDE. Not a Junie or WebStorm session.
+
+- Balance check redone with evenly spread seeds. It showed a random player winning about 1 game in 10, not 1 in 3. Fixed the dice, added a test for them, added three coaches.
+- Twelve hero portraits, the battle stage, card hints, Rewind, two-player mode, challenge links with QR codes, booth numbers on the second screen.
+- Tests 23 before, 31 after.

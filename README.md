@@ -1,34 +1,47 @@
 # Hero Draft Arena: 30-Second AI Showdown
 
-A one-minute esports drafting mini game built for an event booth (Cloud9 × JetBrains, Category 3: Event Mini Game).
+A booth game about the part of esports that nobody can see from the crowd: the draft. Five picks, six seconds each, against a coach that counter-picks you live. Then the coach shows the one pick that would have helped you most, and lets you play it.
 
-Walk up, type your tag, and draft five heroes in a pro-style snake draft while an AI coach counter-picks you live. A short three-phase auto-battle then plays out, and you get one plain coaching line on why your draft won or lost, a score, and a place on the booth leaderboard.
+**Play it:** https://prashantkumar0075-hub.github.io/thirty-second-draft/
 
-## Why it fits a booth
-- **Thirty seconds of drafting, about a minute a round.** Five picks at six seconds each, an instant AI reply, a ten-second battle you can skip.
-- **Teaches the real skill.** Fans learn what pros practise: synergy, counters and win conditions, not mechanics.
-- **Touch first.** Big tap targets, portrait layout (720×1280 target), no keyboard needed after the tag.
-- **Repeatable.** A local top-10 board and a saveable result card keep the queue coming back.
+![The draft screen, with links and counters printed on the cards](docs/draft.png)
 
-## How it plays
-1. Enter your tag and start.
-2. Snake draft: You, AI, AI, You, You, AI, AI, You, You, AI. If your timer runs out, the best open hero is locked in for you.
-3. Auto-battle: Early skirmish, Objective fight, Final teamfight. Each phase is a weighted roll from the gap between the two drafts.
-4. Result: winner, score, one coaching tip, both line-ups and the board.
+Built for Cloud9 × JetBrains: Sky's the Limit, Category 3, Event Mini Game.
 
-## The roster
-Twelve original heroes across five roles (Vanguard, Striker, Arcanist, Warden, Skirmisher), each with early, late, engage, peel and damage ratings and two tags. Eight synergy pairs and eight counters connect the tags. All names, kits and art are original.
+## A round, start to finish
+1. **Tag in.** Type a name and press Draft now. No account, no download.
+2. **Draft.** You and the coach take turns in the snake order pro drafts use. Each open card says who it links with, who it beats and who it is weak to, given the board right now. If your six seconds run out, the strongest open hero is locked in.
+3. **Watch it play out.** Three phases on one stage. Every line drawn is a link or counter the rules scored for your draft, and heroes fall in the phase their side lost.
+4. **Rewind one pick.** The game swaps every other hero that was open at each of your five turns, lets the coach answer again, and compares the finished drafts. It shows the best swap with the odds before and after. One press takes you back to that turn.
+5. **Go again.** Beat the Scrim Coach and the Playoff Coach steps up, then the Finals Coach.
+6. **Take it home.** The QR code holds your five picks, your score and the same dice, so a friend can try to beat that exact game on a phone.
 
-## The AI coach
-For each open hero the AI computes its expected share of the three phases, then subtracts the best single reply you could make. Measured over 2,000 simulated drafts, a player who picks at random beats it about a third of the time, so good drafting is what wins.
+## Why it works at a booth
+- About a minute a round, with a visible reason to queue again.
+- Two people can share one screen with **Two players, one screen**.
+- Plays on a tall touch screen, a laptop or a phone. Keys 1 to 9, 0, - and = pick the twelve heroes.
+- Runs from a folder with no internet. Only the QR code points to the public page.
+- A second monitor shows the day's top 10, rounds played, how many beat the coach, and the most drafted hero.
+
+## Is it fair?
+Two kinds of player were simulated for 1,500 games against each coach. `npm test` repeats this.
+
+| Win rate | Scrim Coach | Playoff Coach | Finals Coach |
+|---|---|---|---|
+| Picks at random | 53% | 40% | 30% |
+| Reads the cards | 66% | 51% | 45% |
+
+An earlier version of this page said a random player won about a third of the time. That number was wrong. The dice were seeded badly in the test, which handed the player the opening phase, and the true rate was closer to one in ten. The dice are fixed, a test now checks them, and the coaches were retuned.
 
 ## Booth setup
-Play it live: https://prashantkumar0075-hub.github.io/thirty-second-draft/ (the original stable URL is retained so existing submissions and bookmarks keep working).
+- **Game screen:** `/?kiosk=1`. Goes back to the title after 45 seconds idle, shows each hero in turn while it waits, clears the name field between players and resets the board at local midnight.
+- **Second monitor:** `/?board=1` in another window on the same machine. It updates as soon as a round ends, through local storage.
+- **What is stored:** the day's top 10 tags and scores, and counts of rounds, wins and picks, in that browser only. Nothing is sent anywhere.
 
-- **Game screen:** `/?kiosk=1`. Returns to the title after 45 s idle on the result screen, runs an attract loop of hero cards on the title, uses larger touch targets and clears the board at local midnight.
-- **Second monitor:** `/?board=1` in another window on the same machine shows today's live top 10. It updates as soon as a game ends, through local storage, so it works with no Wi-Fi.
-- **Accessible:** keys 1–9, 0, - and = pick the 12 heroes. Reduced-motion is respected, every pick is announced to screen readers, and short sound cues have a mute toggle.
-- **Why panel:** after each game it shows what each of your five picks added and how the AI answered it.
+## The rules
+Twelve original heroes in five roles, each with ratings for early, late, engage, peel and damage, and two tags. Eight pairs of tags link and eight counter. A phase is won by a weighted roll on the gap between the two drafts, and the same seed always gives the same game. All names, kits, portraits and sounds were made for this game; the portraits are drawn in code in `src/art.js`.
+
+For each open hero the coach works out its share of the three phases, then takes away half of the best single reply you could make. The Finals Coach plays its best or second-best move. The others may go further down the list, so there are gaps to find.
 
 ## Run it
 ```
@@ -40,10 +53,10 @@ Then open http://localhost:8080. No build step and no dependencies.
 ```
 npm test
 ```
-22 tests cover the roster data, draft order, AI legality across 200 full drafts, counter-picking, deterministic replays, scoring, balance, the pick-by-pick replay, kiosk timing and midnight reset, keyboard mapping, announcements and sound cues.
+31 tests cover the roster, draft order, coach moves, dice, balance, card hints, Rewind, challenge links, the battle scene's fallen heroes, kiosk timing, the board, keys and announcements.
 
 ## Built with JetBrains
 The project was set up, opened and reviewed in **WebStorm 2026.3.2**, using its JavaScript tooling, the built-in test runner for `node --test`, Git integration and the diff viewer. The build-pass features were written by an AI coding agent (Claude Code) working in the same project, following the task list in `docs/junie-tasks.md`. See [`docs/workflow.md`](docs/workflow.md) for what each task produced and the before/after test counts.
 
-## License
-MIT. See LICENSE.
+## Licences
+Code: MIT, see `LICENSE`. Fonts: Bungee and Figtree under the SIL Open Font License, in `assets/fonts`. QR codes: `vendor/qrcode.mjs` by Kazuhiko Arase, MIT.
