@@ -27,3 +27,11 @@ test('msUntilMidnight counts to the next local midnight', () => {
 test('attractIndex cycles through all heroes', () => {
   assert.deepEqual([0, 1, 11, 12, 25, -1].map(t => attractIndex(t, 12)), [0, 1, 11, 0, 1, 11]);
 });
+
+import { addRound, tallySummary } from '../src/booth.js';
+test('booth tally counts rounds, wins and the most drafted hero, with no names', () => {
+  let t = null; assert.equal(tallySummary(t), null);
+  t = addRound(t, ['brine', 'tallow'], true); t = addRound(t, ['brine', 'wren'], false); t = addRound(t, ['brine', 'wren'], false);
+  assert.deepEqual(tallySummary(t), { rounds: 3, beatRate: 33, topHero: 'brine' });
+  assert.deepEqual(Object.keys(t).sort(), ['picks', 'rounds', 'wins']);
+});

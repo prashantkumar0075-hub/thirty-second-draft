@@ -6,8 +6,8 @@ export function heroIndexForKey(key) {
   return HERO_KEYS.indexOf(key);
 }
 
-export function pickAnnouncement(side, hero, turn, total = 10) {
-  const who = side === 'blue' ? 'You picked' : 'AI Coach picked';
+export function pickAnnouncement(side, hero, turn, total = 10, by = side === 'blue' ? 'You' : 'AI Coach') {
+  const who = `${by} picked`;
   const next = turn < total ? ` Pick ${turn + 1} of ${total}.` : ' Draft complete.';
   return `${who} ${hero.name}, ${hero.role}.${next}`;
 }

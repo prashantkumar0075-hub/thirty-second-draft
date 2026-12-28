@@ -1,7 +1,7 @@
 {
   "name": "thirty-second-draft",
   "version": "1.0.0",
-  "description": "A 60-second esports drafting mini game for event booths.",
+  "description": "A thirty-second esports draft mini game for event booths: five picks, six seconds each, about a minute a round.",
   "type": "module",
   "license": "MIT",
   "scripts": {
