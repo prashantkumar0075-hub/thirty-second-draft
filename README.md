@@ -56,7 +56,7 @@ npm test
 31 tests cover the roster, draft order, coach moves, dice, balance, card hints, Rewind, challenge links, the battle scene's fallen heroes, kiosk timing, the board, keys and announcements.
 
 ## Built with JetBrains
-The project was set up, opened and reviewed in **WebStorm 2026.3.2**, using its JavaScript tooling, the built-in test runner for `node --test`, Git integration and the diff viewer. The build-pass features were written by an AI coding agent (Claude Code) working in the same project, following the task list in `docs/junie-tasks.md`. See [`docs/workflow.md`](docs/workflow.md) for what each task produced and the before/after test counts.
+The project was set up, opened and reviewed in **WebStorm 2026.3.2**, using its JavaScript tooling, the built-in test runner for `node --test`, Git integration and the diff viewer. The 28 December update was written outside the IDE. The build-pass features were written by an AI coding agent (Claude Code) working in the same project, following the task list in `docs/junie-tasks.md`. See [`docs/workflow.md`](docs/workflow.md) for what each task produced and the before/after test counts.
 
 ## Licences
 Code: MIT, see `LICENSE`. Fonts: Bungee and Figtree under the SIL Open Font License, in `assets/fonts`. QR codes: `vendor/qrcode.mjs` by Kazuhiko Arase, MIT.
