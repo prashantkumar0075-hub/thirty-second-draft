@@ -7,7 +7,7 @@ const readme=readFileSync(new URL('../README.md',import.meta.url),'utf8');
 test('brand is consistent on the title screen, board, exported card and filename',()=>{
   assert.match(html,/<title>Hero Draft Arena: 30-Second AI Showdown<\/title>/);
   assert.match(html,/<h1>Hero Draft<br><span>Arena<\/span><\/h1>/);
-  assert.match(html,/Hero Draft Arena &middot; booth leaderboard/);
+  assert.match(html,/Hero Draft Arena &middot; local booth leaderboard/);
   assert.match(app,/fillText\('Hero Draft Arena'/);
   assert.match(app,/hero-draft-arena-\$\{snapshot\.name\}\.png/);
   assert.match(readme,/# Hero Draft Arena: 30-Second AI Showdown/);
