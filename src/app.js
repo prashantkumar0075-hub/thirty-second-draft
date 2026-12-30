@@ -203,7 +203,7 @@ function saveScore(name, score) {
 function renderBoard(el, top, mine) {
   if (!top.length) { el.innerHTML = ''; return; }
   const n = mine ? 10 : 5;
-  el.innerHTML = `<h3>Today's board</h3><ol>${top.slice(0, n).map(e => `<li class="${e === mine ? 'me' : ''}"><b>${esc(e.name)}</b><span>${e.score}</span></li>`).join('')}</ol>`;
+  el.innerHTML = `<h3>Device top scores</h3><ol>${top.slice(0, n).map(e => `<li class="${e === mine ? 'me' : ''}"><b>${esc(e.name)}</b><span>${e.score}</span></li>`).join('')}</ol>`;
 }
 
 function showResult() {
@@ -417,9 +417,9 @@ if (new URLSearchParams(location.search).get('board') === '1') {
     const top = loadBoard();
     $('board-live').innerHTML = top.length
       ? `<ol>${top.map((e, i) => `<li class="${i === 0 ? 'lead' : ''}"><span>${i + 1}</span><b>${esc(e.name)}</b><em>${e.score}</em></li>`).join('')}</ol>`
-      : '<p class="empty">No scores yet today. Be the first.</p>';
+      : '<p class="empty">No scores yet on this device. Be the first.</p>';
     const t = tallySummary(loadTally());
-    $('board-stats').innerHTML = t ? `${portrait(byId[t.topHero])}<p>${byId[t.topHero].name} is today's most drafted hero.</p><p><span class="num">${t.rounds}</span> ${t.rounds === 1 ? 'round' : 'rounds'} played today</p><p><span class="num">${t.beatRate}%</span> of them beat the coach</p>` : '';
+    $('board-stats').innerHTML = t ? `${portrait(byId[t.topHero])}<p>${byId[t.topHero].name} is the most drafted hero on this device.</p><p><span class="num">${t.rounds}</span> ${t.rounds === 1 ? 'round' : 'rounds'} recorded</p><p><span class="num">${t.beatRate}%</span> of them beat the coach</p>` : '';
   };
   paint();
   window.addEventListener('storage', e => { if (e.key === BOARD_KEY || e.key === null) paint(); });
