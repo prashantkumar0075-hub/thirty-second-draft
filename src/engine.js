@@ -180,11 +180,11 @@ export function explainDraft(blue, red) {
 }
 
 // One readable line per pick, used by the UI and the screen reader.
-export function explainLine(e) {
+export function explainLine(e, opponent = 'AI') {
   const gained = [...e.synergies, ...e.counters];
   const what = gained.length ? gained.join('; ') : 'raw stats only, no new synergy or counter';
-  let reply = 'No AI reply after this pick.';
-  if (e.answer) reply = e.answer.counters.length ? `AI answered with ${e.answer.name} (${e.answer.counters[0]}).` : `AI answered with ${e.answer.name}.`;
+  let reply = `No ${opponent} reply after this pick.`;
+  if (e.answer) reply = e.answer.counters.length ? `${opponent} answered with ${e.answer.name} (${e.answer.counters[0]}).` : `${opponent} answered with ${e.answer.name}.`;
   return `${e.name}: ${what}. Helped your ${e.phaseLabel}. ${reply}`;
 }
 

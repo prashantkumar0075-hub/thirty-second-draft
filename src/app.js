@@ -3,7 +3,7 @@ import { portrait, ROLE_COLORS } from './art.js';
 import { playArena, loadArt } from './arena.js';
 import { heroIndexForKey, HERO_KEYS, pickAnnouncement } from './a11y.js';
 import { createSound } from './sound.js';
-import { isKiosk, boardDay, needsReset, msUntilMidnight, attractIndex, addRound, tallySummary, KIOSK_IDLE_MS, ATTRACT_MS } from './booth.js';
+import { isKiosk, boardDay, needsReset, msUntilMidnight, attractIndex, addRound, tallySummary, cleanBoard, cleanTally, KIOSK_IDLE_MS, ATTRACT_MS } from './booth.js';
 import {
   PICK_ORDER, PICK_SECONDS, COACHES, coachRank, aiPick, autoPick, simulate, draftScore, explainDraft, explainLine,
   pickHints, findRewind, rewindLine, encodeDraft, decodeDraft,
@@ -12,7 +12,8 @@ import qrcode from '../vendor/qrcode.mjs';
 
 const $ = id => document.getElementById(id);
 const BOARD_KEY = 'tsd.leaderboard.v1';
-const sound = createSound(window.localStorage);
+const getStorage = () => { try { return window.localStorage; } catch { return null; } };
+const sound = createSound(getStorage());
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function announce(text) { const a = $('announcer'); a.textContent = ''; setTimeout(() => { a.textContent = text; }, 30); }
 const PUBLIC_URL = 'https://prashantkumar0075-hub.github.io/thirty-second-draft/';
@@ -71,25 +72,55 @@ function runBar(on) {
   if (on) { void bar.offsetWidth; bar.className = 'run'; }
 }
 
+// Use monotonic wall-clock time rather than counting interval callbacks. Hidden
+// tabs and a busy event loop may delay callbacks; they cannot buy extra picks.
+function cancelClock() {
+  clearInterval(state.timer); state.timer = null; state.clock = null;
+}
+function clockIsCurrent(clock) {
+  return clock && state.clock === clock && clock.token === state.token &&
+    clock.turn === state.turn && $('screen-draft').classList.contains('active');
+}
+function expireClock(clock) {
+  if (!clockIsCurrent(clock)) return false;
+  if (performance.now() < clock.deadline) return false;
+  const side = clock.side;
+  cancelClock();
+  const id = autoPick(state[side], state[side === 'blue' ? 'red' : 'blue'], [...state.blue, ...state.red]);
+  $('ai-note').textContent = `Time ran out, so ${byId[id].name} was locked in.`;
+  commit(side, id);
+  return true;
+}
 function startClock(side) {
-  clearInterval(state.timer);
+  cancelClock();
+  const clock = { token: state.token, turn: state.turn, side, deadline: performance.now() + PICK_SECONDS * 1000 };
+  state.clock = clock;
   state.left = PICK_SECONDS;
   $('timer').textContent = state.left;
   $('timer').className = side === 'red' ? 'timer ai' : 'timer';
   runBar(true);
-  state.timer = setInterval(() => {
-    state.left -= 1;
-    $('timer').textContent = Math.max(0, state.left);
-    $('timer').classList.toggle('low', state.left <= 2);
-    if (state.left <= 2 && state.left > 0) sound.play('tick');
-    if (state.left <= 0) {
-      clearInterval(state.timer);
-      const id = autoPick(state[side], state[side === 'blue' ? 'red' : 'blue'], [...state.blue, ...state.red]);
-      $('ai-note').textContent = `Time ran out, so ${byId[id].name} was locked in.`;
-      commit(side, id);
+  const update = () => {
+    if (!clockIsCurrent(clock)) return;
+    const left = Math.max(0, Math.ceil((clock.deadline - performance.now()) / 1000));
+    if (left !== state.left) {
+      state.left = left;
+      $('timer').textContent = left;
+      $('timer').classList.toggle('low', left <= 2);
+      if (left <= 2 && left > 0) sound.play('tick');
     }
-  }, 1000);
+    expireClock(clock);
+  };
+  state.timer = setInterval(update, 100);
 }
+function humanCommit(id) {
+  if (!humanTurn() || !clockIsCurrent(state.clock)) return;
+  // A user action can arrive before a delayed timer callback; enforce the same deadline here.
+  if (expireClock(state.clock)) return;
+  commit(PICK_ORDER[state.turn], id);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) expireClock(state.clock);
+});
 
 function nextTurn() {
   renderSlots();
@@ -102,7 +133,7 @@ function nextTurn() {
     const first = $('pool').querySelector('.hero.suggest') || $('pool').querySelector('.hero:not(:disabled)');
     if (first && !$('pool').contains(document.activeElement)) first.focus({ preventScroll: true });
   } else {
-    clearInterval(state.timer); runBar(false);
+    cancelClock(); runBar(false);
     $('turn-label').textContent = `${COACHES[state.coach].name} picks`;
     $('timer').textContent = '?'; $('timer').className = 'timer ai';
     const token = state.token;
@@ -119,6 +150,7 @@ function nextTurn() {
 
 function commit(side, id) {
   if (!id || state.blue.includes(id) || state.red.includes(id) || PICK_ORDER[state.turn] !== side) return;
+  cancelClock();
   state[side].push(id);
   state.turn += 1; state.suggest = null;
   sound.play(side === 'blue' ? 'pick' : 'lock');
@@ -128,7 +160,7 @@ function commit(side, id) {
 
 const PHASE_NAMES = ['Early skirmish', 'Fight for the beacon', 'Final teamfight'];
 function finishDraft() {
-  clearInterval(state.timer); runBar(false);
+  cancelClock(); runBar(false);
   state.result = simulate(state.blue, state.red, state.seed);
   const r = state.result, you = state.mode === 'duel' ? state.name : 'You';
   $('phases').innerHTML = r.phases.map((p, i) => `<div class="phase" id="ph-${i}"><b>${PHASE_NAMES[i]}</b>
@@ -152,10 +184,10 @@ function finishDraft() {
 }
 
 function loadBoard() {
-  try { return JSON.parse(localStorage.getItem(BOARD_KEY)) || []; } catch { return []; }
+  try { return cleanBoard(JSON.parse(localStorage.getItem(BOARD_KEY))); } catch { return []; }
 }
 function loadTally() {
-  try { return JSON.parse(localStorage.getItem(TALLY_KEY)); } catch { return null; }
+  try { return cleanTally(JSON.parse(localStorage.getItem(TALLY_KEY))); } catch { return null; }
 }
 
 function saveScore(name, score) {
@@ -171,7 +203,7 @@ function saveScore(name, score) {
 function renderBoard(el, top, mine) {
   if (!top.length) { el.innerHTML = ''; return; }
   const n = mine ? 10 : 5;
-  el.innerHTML = `<h3>Today's board</h3><ol>${top.slice(0, n).map(e => `<li class="${e === mine ? 'me' : ''}"><b>${esc(e.name)}</b><span>${e.score}</span></li>`).join('')}</ol>`;
+  el.innerHTML = `<h3>Device top scores</h3><ol>${top.slice(0, n).map(e => `<li class="${e === mine ? 'me' : ''}"><b>${esc(e.name)}</b><span>${e.score}</span></li>`).join('')}</ol>`;
 }
 
 function showResult() {
@@ -246,22 +278,23 @@ function renderWhy() {
   $('why-list').innerHTML = ex.map(e => {
     const gained = [...e.synergies, ...e.counters].map(x => x[0].toUpperCase() + x.slice(1)).join('. ');
     const reply = e.answer ? `${rival()} answered with <b>${esc(e.answer.name)}</b>${e.answer.counters.length ? `: ${esc(e.answer.counters[0])}` : ''}.` : 'Last word was yours.';
-    return `<li aria-label="${esc(explainLine(e))}">${portrait(byId[e.id])}<div class="why-gain"><b>${esc(e.name)}</b> ${gained ? `${esc(gained)}.` : `Raw strength for the ${esc(e.phaseLabel)}.`}</div><div class="why-reply">${reply}</div></li>`;
+    return `<li aria-label="${esc(explainLine(e, rival()))}">${portrait(byId[e.id])}<div class="why-gain"><b>${esc(e.name)}</b> ${gained ? `${esc(gained)}.` : `Raw strength for the ${esc(e.phaseLabel)}.`}</div><div class="why-reply">${reply}</div></li>`;
   }).join('');
 }
 
-async function drawCard() {
+async function drawCard(snapshot) {
   loadArt(); await document.fonts?.ready;
-  const c = $('card'), g = c.getContext('2d'), r = state.result, W = 720;
+  const c = document.createElement('canvas'); c.width = 720; c.height = 1280;
+  const g = c.getContext('2d'), r = snapshot.result, W = 720;
   g.fillStyle = '#160b2e'; g.fillRect(0, 0, W, 1280);
   g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, 250); g.lineTo(0, 330); g.fill();
   g.fillStyle = '#160b2e'; g.font = '58px Bungee, sans-serif'; g.fillText('Hero Draft Arena', 40, 110, 640);
   g.font = '700 27px Figtree, sans-serif'; g.fillText('30-Second AI Showdown', 42, 156);
-  g.font = '34px Bungee, sans-serif'; g.fillText(r.winner === 'blue' ? `${state.name} beat the ${COACHES[state.coach].name}` : `${state.name} v ${COACHES[state.coach].name}`, 40, 226, 640);
-  g.fillStyle = '#fff4e0'; g.font = '150px Bungee, sans-serif'; g.fillText(String(state.score), 36, 500);
+  g.font = '34px Bungee, sans-serif'; g.fillText(r.winner === 'blue' ? `${snapshot.name} beat the ${COACHES[snapshot.coach].name}` : `${snapshot.name} v ${COACHES[snapshot.coach].name}`, 40, 226, 640);
+  g.fillStyle = '#fff4e0'; g.font = '150px Bungee, sans-serif'; g.fillText(String(snapshot.score), 36, 500);
   const img = id => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(portrait(byId[id], { size: 200 }))}`; });
-  const faces = await Promise.all([...state.blue, ...state.red].map(img));
-  faces.forEach((f, i) => { const row = i < 5 ? 0 : 1, x = 40 + (i % 5) * 130, y = 560 + row * 200; g.fillStyle = row ? '#2ee6c5' : '#ffd23f'; g.fillRect(x - 4, y - 4, 128, 128); if (f) g.drawImage(f, x, y, 120, 120); g.fillStyle = '#fff4e0'; g.font = '700 20px Figtree, sans-serif'; g.fillText(byId[[...state.blue, ...state.red][i]].name, x, y + 152, 120); });
+  const faces = await Promise.all([...snapshot.blue, ...snapshot.red].map(img));
+  faces.forEach((f, i) => { const row = i < 5 ? 0 : 1, x = 40 + (i % 5) * 130, y = 560 + row * 200; g.fillStyle = row ? '#2ee6c5' : '#ffd23f'; g.fillRect(x - 4, y - 4, 128, 128); if (f) g.drawImage(f, x, y, 120, 120); g.fillStyle = '#fff4e0'; g.font = '700 20px Figtree, sans-serif'; g.fillText(byId[[...snapshot.blue, ...snapshot.red][i]].name, x, y + 152, 120); });
   g.fillStyle = '#fff4e0'; g.font = '600 30px Figtree, sans-serif'; wrap(g, r.tip, 40, 1000, 640, 42);
   g.fillStyle = '#2ee6c5'; g.font = '700 25px Figtree, sans-serif'; g.fillText('prashantkumar0075-hub.github.io/thirty-second-draft', 40, 1230, 640);
   return c.toDataURL('image/png');
@@ -279,6 +312,7 @@ function wrap(g, text, x, y, max, lh) {
 function start(mode = 'solo') {
   const field = $('player-name'), name = field.value.trim() || (mode === 'duel' ? 'Player 1' : '');
   if (!name) { field.focus(); field.reportValidity(); return; }
+  cancelClock();
   const c = mode === 'solo' ? state.challenge : null;
   const seed = c ? c.seed : Date.now() >>> 0;
   Object.assign(state, { mode, name, blue: [], red: [], turn: 0, seed, coach: c ? c.coach : mode === 'solo' ? state.coach : 0, result: null, suggest: null, rewind: null, token: {} });
@@ -291,10 +325,12 @@ $('start-form').addEventListener('submit', e => { e.preventDefault(); start('sol
 $('btn-duel').addEventListener('click', () => start('duel'));
 $('pool').addEventListener('click', e => {
   const b = e.target.closest('.hero');
-  if (b && !b.disabled) { clearInterval(state.timer); commit(PICK_ORDER[state.turn], b.dataset.id); }
+  if (b && !b.disabled) humanCommit(b.dataset.id);
 });
 $('btn-skip').addEventListener('click', showResult);
+let cardGeneration = 0;
 function clearCardDownload() {
+  cardGeneration += 1;
   const previous = $('card-download-link');
   if (previous) {
     URL.revokeObjectURL(previous.href);
@@ -302,6 +338,7 @@ function clearCardDownload() {
   }
 }
 function toTitle() {
+  cancelClock();
   clearCardDownload();
   clearTimeout(kiosk.idle);
   state.coach = 0; state.mode = 'solo'; state.token = {};
@@ -317,19 +354,29 @@ $('btn-again').addEventListener('click', () => {
   clearCardDownload(); clearTimeout(kiosk.idle); start('solo');
 });
 $('btn-card').addEventListener('click', async () => {
+  if (!state.result || !$('screen-result').classList.contains('active')) return;
   clearCardDownload();
-  // Keep a real, accessible download link available if automatic saving is blocked.
-  const png = await drawCard();
-  const bytes = Uint8Array.from(atob(png.split(',')[1]), ch => ch.charCodeAt(0));
-  const a = document.createElement('a');
-  a.id = 'card-download-link';
-  a.href = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
-  a.download = `hero-draft-arena-${state.name}.png`;
-  a.textContent = 'Download PNG if the card did not save';
-  $('btn-card').insertAdjacentElement('afterend', a);
-  a.click();
-  announce('Result card ready. If it did not save, use the download PNG link.');
+  const generation = cardGeneration;
+  const snapshot = { name: state.name, score: state.score, coach: state.coach,
+    blue: [...state.blue], red: [...state.red], result: state.result };
+  try {
+    const png = await drawCard(snapshot);
+    if (generation !== cardGeneration || state.result !== snapshot.result ||
+        !$('screen-result').classList.contains('active')) return;
+    const bytes = Uint8Array.from(atob(png.split(',')[1]), ch => ch.charCodeAt(0));
+    const a = document.createElement('a');
+    a.id = 'card-download-link';
+    a.href = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+    a.download = `hero-draft-arena-${snapshot.name}.png`;
+    a.textContent = 'Download PNG if the card did not save';
+    $('btn-card').insertAdjacentElement('afterend', a);
+    a.click();
+    announce('Result card ready. If it did not save, use the download PNG link.');
+  } catch {
+    if (generation === cardGeneration) announce('Result card could not be prepared. Try again.');
+  }
 });
+
 renderBoard($('board-title'), loadBoard(), null);
 $('roster').innerHTML = HEROES.map(h => `<figure data-id="${h.id}">${portrait(h, { title: true })}<figcaption>${h.name}</figcaption></figure>`).join('');
 loadArt();
@@ -349,7 +396,7 @@ document.addEventListener('keydown', e => {
   if (i < 0) return;
   const id = HEROES[i].id;
   if (state.blue.includes(id) || state.red.includes(id)) { announce(`${HEROES[i].name} is already taken.`); return; }
-  e.preventDefault(); clearInterval(state.timer); commit(PICK_ORDER[state.turn], id);
+  e.preventDefault(); humanCommit(id);
 });
 
 // Mute toggle
@@ -370,9 +417,9 @@ if (new URLSearchParams(location.search).get('board') === '1') {
     const top = loadBoard();
     $('board-live').innerHTML = top.length
       ? `<ol>${top.map((e, i) => `<li class="${i === 0 ? 'lead' : ''}"><span>${i + 1}</span><b>${esc(e.name)}</b><em>${e.score}</em></li>`).join('')}</ol>`
-      : '<p class="empty">No scores yet today. Be the first.</p>';
+      : '<p class="empty">No scores yet on this device. Be the first.</p>';
     const t = tallySummary(loadTally());
-    $('board-stats').innerHTML = t ? `${portrait(byId[t.topHero])}<p>${byId[t.topHero].name} is today's most drafted hero.</p><p><span class="num">${t.rounds}</span> ${t.rounds === 1 ? 'round' : 'rounds'} played today</p><p><span class="num">${t.beatRate}%</span> of them beat the coach</p>` : '';
+    $('board-stats').innerHTML = t ? `${portrait(byId[t.topHero])}<p>${byId[t.topHero].name} is the most drafted hero on this device.</p><p><span class="num">${t.rounds}</span> ${t.rounds === 1 ? 'round' : 'rounds'} recorded</p><p><span class="num">${t.beatRate}%</span> of them beat the coach</p>` : '';
   };
   paint();
   window.addEventListener('storage', e => { if (e.key === BOARD_KEY || e.key === null) paint(); });
