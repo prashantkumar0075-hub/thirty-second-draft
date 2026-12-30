@@ -35,3 +35,17 @@ test('booth tally counts rounds, wins and the most drafted hero, with no names',
   assert.deepEqual(tallySummary(t), { rounds: 3, beatRate: 33, topHero: 'brine' });
   assert.deepEqual(Object.keys(t).sort(), ['picks', 'rounds', 'wins']);
 });
+
+import { cleanBoard, cleanTally } from '../src/booth.js';
+test('board recovery preserves valid scores and rejects malformed persisted rows', () => {
+  const good = {name:'Good',score:133,at:10};
+  for(const bad of [null,{},'bad',42,{length:1}]) assert.deepEqual(cleanBoard(bad),[]);
+  assert.deepEqual(cleanBoard([good,null,{...good,score:'<b>bad</b>'},{...good,score:NaN},{...good,at:-1},{...good,name:''}]),[good]);
+  assert.deepEqual(cleanBoard([{...good,score:100},{...good,score:200},{...good,score:200,at:1}]).map(e=>[e.score,e.at]),[[200,1],[200,10],[100,10]]);
+  assert.equal(cleanBoard(Array.from({length:20},(_,i)=>({...good,score:i}))).length,10);
+});
+test('booth tally recovery only accepts real heroes and valid counters', () => {
+  const good={rounds:1,wins:1,picks:{brine:1,kestrel:1,quarry:1,wren:1,gale:1}};
+  assert.deepEqual(cleanTally(good),good);
+  for(const bad of [null,{}, {...good,wins:2},{...good,rounds:0},{...good,picks:null},{...good,picks:[]},{...good,picks:{unknown:1}},{...good,picks:{brine:2}},{...good,picks:{brine:'1'}}]) assert.equal(cleanTally(bad),null);
+});
