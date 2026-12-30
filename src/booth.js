@@ -1,3 +1,5 @@
+import { HEROES } from './heroes.js';
+const knownHeroes = new Set(HEROES.map(h => h.id));
 // Booth kiosk helpers (pure, unit-tested).
 export const KIOSK_IDLE_MS = 45000;
 export const ATTRACT_MS = 2500;
@@ -38,4 +40,24 @@ export function tallySummary(t) {
   if (!t?.rounds) return null;
   const top = Object.entries(t.picks).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
   return { rounds: t.rounds, beatRate: Math.round(100 * t.wins / t.rounds), topHero: top?.[0] ?? null };
+}
+
+// Persisted browser state is optional. Old, corrupt, or unavailable storage
+// must never prevent a judge from starting a new round or viewing the board.
+export function cleanBoard(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(e => e && typeof e.name === 'string' && e.name.trim() &&
+    e.name.length <= 14 && Number.isSafeInteger(e.score) && e.score >= 0 &&
+    Number.isSafeInteger(e.at) && e.at >= 0)
+    .map(({name, score, at}) => ({name, score, at}))
+    .sort((a, b) => b.score - a.score || a.at - b.at).slice(0, 10);
+}
+export function cleanTally(raw) {
+  if (!raw || !Number.isSafeInteger(raw.rounds) || raw.rounds < 1 ||
+    !Number.isSafeInteger(raw.wins) || raw.wins < 0 || raw.wins > raw.rounds ||
+    !raw.picks || typeof raw.picks !== 'object' || Array.isArray(raw.picks)) return null;
+  const rows = Object.entries(raw.picks);
+  if (!rows.length || rows.some(([id, n]) => !knownHeroes.has(id) ||
+    !Number.isSafeInteger(n) || n < 1 || n > raw.rounds)) return null;
+  return {rounds:raw.rounds, wins:raw.wins, picks:Object.fromEntries(rows)};
 }
