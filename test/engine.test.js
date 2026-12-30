@@ -177,3 +177,14 @@ test('explainLine reads as one sentence per pick', () => {
   const line = explainLine(ex[1]);
   assert.match(line, /^Nightshade: .*engage sets up burst.*Helped your .*AI answered with Bloodfang/);
 });
+
+
+test('explainLine identifies the current opponent in replies and final picks', () => {
+  const ex = explainDraft(['brine', 'tallow', 'kestrel', 'ironleaf', 'vantage'], ['quarry', 'sable', 'marrow', 'wren', 'halcyon']);
+  assert.match(explainLine(ex[1], 'Player 2'), /Player 2 answered with Bloodfang/);
+  assert.doesNotMatch(explainLine(ex[1], 'Player 2'), /AI answered/);
+  assert.match(explainLine(ex[1], 'Coach Example'), /Coach Example answered with Bloodfang/);
+  const last = {...ex[0], answer: null};
+  assert.match(explainLine(last, 'Player 2'), /No Player 2 reply after this pick/);
+  assert.match(explainLine(last), /No AI reply after this pick/);
+});
