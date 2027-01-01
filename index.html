@@ -18,12 +18,8 @@
   <section id="screen-title" class="screen active">
     <div class="title-copy">
       <h1>Hero Draft<br><span>Arena</span></h1>
-      <p class="lede">Five picks, six seconds each. The coach counter-picks you live. Win, and a tougher coach steps up.</p>
+      <p class="lede">Five picks, six seconds each. The coach counter-picks you live. Take the crown, then see who can take it from you.</p>
       <div id="challenge" class="challenge" hidden></div>
-      <section id="champion-panel" class="challenge champion-panel" aria-live="polite">
-        <div id="champion-details"></div>
-        <button id="btn-champion" class="primary" type="button" hidden>Challenge</button>
-      </section>
       <form id="start-form" novalidate>
         <label class="name-row" for="player-name">Your tag</label>
         <div class="start-row">
@@ -31,6 +27,10 @@
           <button id="btn-start" class="primary" type="submit">Draft now</button>
         </div>
       </form>
+      <section id="champion-panel" class="challenge champion-panel" aria-live="polite">
+        <div id="champion-details"></div>
+        <button id="btn-champion" class="primary" type="button" hidden>Challenge</button>
+      </section>
       <button id="btn-duel" class="ghost" type="button">Two players, one screen</button>
       <div id="attract" class="attract" hidden></div>
       <div id="board-title" class="board"></div>

@@ -95,3 +95,13 @@ On the **corrected** candidate, independent Chrome QA confirmed:
 - A subsequent complete solo loss exposed both Draft again and Back to title; selecting the latter returned to the title with the reigning crown intact and Challenge available, without reload. The additional regression fixture also exercises solo win to title to challenge, coach progression, and excluded modes. Unit tests verify blocked/corrupt storage, daily reset, legal picks, escaping and scoring exclusions.
 
 No `.junie` directory was generated in the repository. No keys, machine paths or browser session IDs were committed. Both temporary loopback QA servers and temporary Chrome test tabs were closed. Historical Claude attribution above remains unchanged. Local game outcomes are test evidence, not organizer rankings or prize outcomes.
+
+### Small changes after Junie, same day
+Made by the AI coding agent that wrote the brief (Claude Code), outside the IDE, after playing the mode on a laptop, a phone-sized and a tall screen:
+
+- The champion panel moved below the name field, so a visitor types a tag before choosing whom to play.
+- A drawn crown next to the champion's name. The defence count was shown twice and is now shown once.
+- The button names the champion ("Challenge Mira"), and a new champion is told that the next player has to beat their five heroes.
+- The intro line on the title screen mentions the crown.
+
+No rule changed. `npm test`: 56 before, 56 after. Junie's four commits are `6e4e085`, `5136ff3`, `92a9031` and `f925333`.

@@ -127,3 +127,6 @@ body.kiosk .hero{min-height:138px}body.kiosk .hero .face svg{min-height:138px}bo
 }
 @media (max-width:460px){main{padding-inline:20px}.start-row{flex-direction:column}.swap svg{width:56px;height:56px}.swap .num{font-size:22px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.champion-panel h2:not(:only-child)::before,.board-champion h2::before,.crowned::before{content:'';display:inline-block;width:1.15em;height:.86em;margin-right:.4em;vertical-align:-.06em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 24'%3E%3Cpath fill='%23ffd23f' d='M2 5l8 7 6-11 6 11 8-7-3 18H5z'/%3E%3C/svg%3E") center/contain no-repeat}
+.crowned{color:var(--you);font-weight:800;font-size:clamp(20px,2vw,26px)}

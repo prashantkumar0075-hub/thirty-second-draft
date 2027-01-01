@@ -11,8 +11,7 @@ function readJson(storage, key) {
 
 export function championMarkup(champion, { byId, portrait, esc }, emptyMessage) {
   if (!champion) return `<h2>The crown is open</h2><p>${esc(emptyMessage)}</p>`;
-  const defence = `${champion.defences} ${champion.defences === 1 ? 'defence' : 'defences'}.`;
-  return `<h2>${esc(champion.name)} holds the crown</h2><p>${esc(championLine(champion))} ${defence}</p><div class="champion-heroes">${champion.heroes.map(id => `<span>${portrait(byId[id])}<b>${byId[id].name}</b></span>`).join('')}</div>`;
+  return `<h2>${esc(champion.name)} holds the crown</h2><p>${esc(championLine(champion))}</p><div class="champion-heroes">${champion.heroes.map(id => `<span>${portrait(byId[id])}<b>${byId[id].name}</b></span>`).join('')}</div>`;
 }
 
 export function paintBoardScreen({ storage, elements, byId, portrait, esc }) {

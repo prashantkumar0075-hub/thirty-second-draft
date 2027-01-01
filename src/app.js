@@ -36,6 +36,7 @@ function renderChampion() {
   const champion = state.champion;
   $('champion-details').innerHTML = championMarkup(champion, { byId, portrait, championLine, esc }, 'Win a solo round to become the champion.');
   $('btn-champion').hidden = !champion;
+  if (champion) $('btn-champion').textContent = `Challenge ${champion.name}`;
 }
 
 function saveChampion(raw) {
@@ -245,7 +246,8 @@ function showResult() {
     ? won ? `You beat ${rival()}` : `${rival()} wins`
     : duel ? `${won ? state.name : 'Player 2'} wins`
       : won ? `You beat the ${COACHES[state.coach].name}` : `${COACHES[state.coach].name} wins`;
-  $('result-crown').textContent = state.champion ? `Crown holder: ${championLine(state.champion)}` : 'The crown is open.';
+  $('result-crown').classList.toggle('crowned', newlyCrowned);
+  $('result-crown').textContent = newlyCrowned ? 'The crown is yours. The next player has to beat these five heroes.' : state.champion ? `Crown holder: ${championLine(state.champion)}` : 'The crown is open.';
   let board = loadBoard(), entry = null;
   if (solo) {
     ({ top: board, entry } = saveScore(state.name, score));
