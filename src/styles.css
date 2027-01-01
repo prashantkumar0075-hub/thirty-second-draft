@@ -32,6 +32,13 @@ input::placeholder{color:#8d7bb0}
 .roster figure.lit{transform:scale(1.13) rotate(3deg);z-index:2;box-shadow:0 0 0 5px var(--you)}
 .attract{margin-top:20px;font-size:19px;min-height:3em}.attract b{color:var(--you)}
 .challenge{background:var(--ai);color:var(--ink);border-radius:12px;padding:14px 16px;margin-bottom:18px;max-width:520px;font-weight:700}
+.champion-panel{background:var(--panel);color:var(--paper);border:2px solid var(--line);padding:16px}
+.champion-panel h2{color:var(--ai);font-size:clamp(20px,2.2vw,26px);line-height:1.15;overflow-wrap:anywhere}
+.champion-panel p{font-size:clamp(15px,1.3vw,17px);line-height:1.35;margin:6px 0 0}
+.champion-panel .champion-heroes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0 14px}
+.champion-panel .champion-heroes span{display:flex;min-width:0;flex-direction:column;align-items:center;text-align:center;font-size:12px;line-height:1.2;overflow-wrap:anywhere}
+.champion-panel .champion-heroes svg{display:block;width:clamp(40px,6vw,58px);height:auto;margin:0 auto 4px;border-radius:8px}
+.champion-panel button{width:100%;min-height:58px}
 
 /* Draft */
 .draft-head{display:grid;grid-template-columns:1fr 190px 1fr;gap:20px;align-items:center}

@@ -229,13 +229,17 @@ function showResult() {
   r.shown = true;
   const won = r.winner === 'blue', solo = state.mode === 'solo', duel = state.mode === 'duel', championRound = state.mode === 'champion';
   const score = draftScore(r, state.coach);
+  let newlyCrowned = false;
   state.score = score;
   if (solo || championRound) {
     const nextChampion = settleChampion(getStorage(), state.champion, {
       mode: championRound ? 'champion' : 'solo', challenge: solo && Boolean(state.challenge),
       name: state.name, blue: [...state.blue], won, at: Date.now(),
     });
-    if (nextChampion !== state.champion) saveChampion(nextChampion);
+    if (nextChampion !== state.champion) {
+      newlyCrowned = Boolean(nextChampion && (championRound ? won : won && !state.champion && !state.challenge));
+      saveChampion(nextChampion);
+    }
   }
   $('result-title').textContent = championRound
     ? won ? `You beat ${rival()}` : `${rival()} wins`
@@ -256,9 +260,10 @@ function showResult() {
   renderWhy();
   renderTakeHome(solo, score);
   $('btn-again').textContent = championRound ? 'Back to title' : !solo ? 'New game' : won && state.coach < COACHES.length - 1 ? `Face the ${COACHES[state.coach + 1].name}` : 'Draft again';
+  $('btn-title').hidden = !solo;
   $('btn-card').hidden = !solo;
   sound.play(won || duel ? 'win' : 'lose');
-  announce(`${$('result-title').textContent}. ${solo ? `Score ${score}. ` : ''}${r.tip}`);
+  announce(`${$('result-title').textContent}. ${solo ? `Score ${score}. ` : ''}${newlyCrowned ? `${championLine(state.champion)} ` : ''}${r.tip}`);
   renderBoard($('board-result'), board, entry);
   show('screen-result');
   $('btn-again').focus({ preventScroll: true });
@@ -385,6 +390,7 @@ $('btn-again').addEventListener('click', () => {
   if (next) { state.coach += 1; state.challenge = null; $('challenge').hidden = true; }
   clearCardDownload(); clearTimeout(kiosk.idle); start('solo');
 });
+$('btn-title').addEventListener('click', toTitle);
 $('btn-card').addEventListener('click', async () => {
   if (!state.result || !$('screen-result').classList.contains('active')) return;
   clearCardDownload();
