@@ -3,6 +3,8 @@ import { portrait, ROLE_COLORS } from './art.js';
 import { playArena, loadArt } from './arena.js';
 import { heroIndexForKey, HERO_KEYS, pickAnnouncement } from './a11y.js';
 import { createSound } from './sound.js';
+import { championPick, championLine, cleanChampion } from './champion.js';
+import { readChampion, settleChampion } from './champion-store.js';
 import { isKiosk, boardDay, needsReset, msUntilMidnight, attractIndex, addRound, tallySummary, cleanBoard, cleanTally, KIOSK_IDLE_MS, ATTRACT_MS } from './booth.js';
 import {
   PICK_ORDER, PICK_SECONDS, COACHES, coachRank, aiPick, autoPick, simulate, draftScore, explainDraft, explainLine,
@@ -18,9 +20,10 @@ const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce
 function announce(text) { const a = $('announcer'); a.textContent = ''; setTimeout(() => { a.textContent = text; }, 30); }
 const PUBLIC_URL = 'https://prashantkumar0075-hub.github.io/thirty-second-draft/';
 const TALLY_KEY = 'tsd.booth.v1';
-// mode: 'solo' plays a coach, 'duel' is two people on one screen, 'rewind' replays from one changed pick.
-const state = { mode: 'solo', coach: 0, name: '', blue: [], red: [], turn: 0, timer: null, left: PICK_SECONDS, seed: 1, result: null, stopArena: null, suggest: null, rewind: null, before: null, challenge: null };
-const rival = () => (state.mode === 'duel' ? 'Player 2' : COACHES[state.coach].name);
+// mode: 'solo' plays a coach, 'champion' challenges the crown, 'duel' is two people on one screen, 'rewind' replays from one changed pick.
+const state = { mode: 'solo', coach: 0, name: '', blue: [], red: [], turn: 0, timer: null, left: PICK_SECONDS, seed: 1, result: null, stopArena: null, suggest: null, rewind: null, before: null, challenge: null, champion: null, opponent: null };
+state.champion = readChampion(getStorage());
+const rival = () => state.mode === 'duel' ? 'Player 2' : state.mode === 'champion' ? state.opponent.name : COACHES[state.coach].name;
 const pct = x => `${Math.round(x * 100)}%`;
 
 function show(id) {
@@ -29,6 +32,19 @@ function show(id) {
 }
 
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function renderChampion() {
+  const champion = state.champion;
+  $('champion-details').innerHTML = champion
+    ? `<h2>${esc(champion.name)} holds the crown</h2><p>${esc(championLine(champion))} ${champion.defences} ${champion.defences === 1 ? 'defence' : 'defences'}.</p><div class="champion-heroes">${champion.heroes.map(id => `<span>${portrait(byId[id])}<b>${byId[id].name}</b></span>`).join('')}</div>`
+    : '<h2>The crown is open</h2><p>Win a solo round to become the champion.</p>';
+  $('btn-champion').hidden = !champion;
+}
+
+function saveChampion(raw) {
+  state.champion = cleanChampion(raw);
+  renderChampion();
+}
 
 const humanTurn = () => PICK_ORDER[state.turn] === 'blue' || state.mode === 'duel';
 
@@ -51,7 +67,7 @@ function renderPool() {
     const cls = [gone ? 'taken' : '', !yours && !gone ? 'wait' : '', state.suggest === h.id && !gone && yours ? 'suggest' : ''].join(' ');
     const label = `${h.name}, ${h.role}. ${hint.replace(/<\/span>/g, '. ').replace(/<[^>]+>/g, '') || h.blurb} Key ${HERO_KEYS[i]}.`;
     return `<button class="hero ${cls}" style="--rc:${ROLE_COLORS[h.role]}" data-id="${h.id}" ${gone || !yours ? 'disabled' : ''} aria-label="${esc(label)}" aria-keyshortcuts="${HERO_KEYS[i]}">
-      <span class="face">${portrait(h)}</span><span class="body"><span class="name">${h.name}</span><br><span class="role">${gone ? (state.blue.includes(h.id) ? `Taken by ${esc(state.name)}` : `Taken by ${rival()}`) : h.role}</span>${hint}</span>
+      <span class="face">${portrait(h)}</span><span class="body"><span class="name">${h.name}</span><br><span class="role">${gone ? (state.blue.includes(h.id) ? `Taken by ${esc(state.name)}` : `Taken by ${esc(rival())}`) : h.role}</span>${hint}</span>
       <kbd class="key" aria-hidden="true">${HERO_KEYS[i]}</kbd></button>`;
   }).join('');
 }
@@ -134,15 +150,18 @@ function nextTurn() {
     if (first && !$('pool').contains(document.activeElement)) first.focus({ preventScroll: true });
   } else {
     cancelClock(); runBar(false);
-    $('turn-label').textContent = `${COACHES[state.coach].name} picks`;
+    $('turn-label').textContent = `${rival()} picks`;
     $('timer').textContent = '?'; $('timer').className = 'timer ai';
     const token = state.token;
     setTimeout(() => {
       if (token !== state.token) return;
-      const id = aiPick(state.red, state.blue, [...state.blue, ...state.red], 1, coachRank(state.coach, state.seed, state.turn));
+      const taken = [...state.blue, ...state.red];
+      const id = state.mode === 'champion'
+        ? championPick(state.opponent, state.red, state.blue, taken)
+        : aiPick(state.red, state.blue, taken, 1, coachRank(state.coach, state.seed, state.turn));
       const k = pickHints(id, state.red, state.blue), hit = k.beats[0], link = k.links.find(l => l.hero);
       const why = hit ? `to beat your ${byId[hit.hero].name}: ${hit.why}.` : link ? `to pair with ${byId[link.hero].name}: ${link.why}.` : `on raw strength. ${byId[id].blurb}`;
-      $('ai-note').textContent = `${COACHES[state.coach].name} takes ${byId[id].name} ${why}`;
+      $('ai-note').textContent = `${rival()} takes ${byId[id].name} ${why}`;
       commit('red', id);
     }, 900);
   }
@@ -164,7 +183,7 @@ function finishDraft() {
   state.result = simulate(state.blue, state.red, state.seed);
   const r = state.result, you = state.mode === 'duel' ? state.name : 'You';
   $('phases').innerHTML = r.phases.map((p, i) => `<div class="phase" id="ph-${i}"><b>${PHASE_NAMES[i]}</b>
-    <div class="bar"><i></i></div><div class="verdict">${esc(you)} ${p.blueChance}%, ${rival()} ${100 - p.blueChance}%</div></div>`).join('');
+    <div class="bar"><i></i></div><div class="verdict">${esc(you)} ${p.blueChance}%, ${esc(rival())} ${100 - p.blueChance}%</div></div>`).join('');
   show('screen-battle');
   const verdict = i => { const p = r.phases[i]; const el = $(`ph-${i}`); el.querySelector('.verdict').textContent = p.winner === 'blue' ? `${state.mode === 'duel' ? `${state.name} takes it` : 'You take it'}` : `${rival()} takes it`; };
   const phaseMs = reducedMotion() ? 1600 : 3200;
@@ -211,10 +230,21 @@ function showResult() {
   const r = state.result;
   if (!r || r.shown) return;
   r.shown = true;
-  const won = r.winner === 'blue', solo = state.mode === 'solo', duel = state.mode === 'duel';
+  const won = r.winner === 'blue', solo = state.mode === 'solo', duel = state.mode === 'duel', championRound = state.mode === 'champion';
   const score = draftScore(r, state.coach);
   state.score = score;
-  $('result-title').textContent = duel ? `${won ? state.name : 'Player 2'} wins` : won ? `You beat the ${COACHES[state.coach].name}` : `${COACHES[state.coach].name} wins`;
+  if (solo || championRound) {
+    const nextChampion = settleChampion(getStorage(), state.champion, {
+      mode: championRound ? 'champion' : 'solo', challenge: solo && Boolean(state.challenge),
+      name: state.name, blue: [...state.blue], won, at: Date.now(),
+    });
+    if (nextChampion !== state.champion) saveChampion(nextChampion);
+  }
+  $('result-title').textContent = championRound
+    ? won ? `You beat ${rival()}` : `${rival()} wins`
+    : duel ? `${won ? state.name : 'Player 2'} wins`
+      : won ? `You beat the ${COACHES[state.coach].name}` : `${COACHES[state.coach].name} wins`;
+  $('result-crown').textContent = state.champion ? `Crown holder: ${championLine(state.champion)}` : 'The crown is open.';
   let board = loadBoard(), entry = null;
   if (solo) {
     ({ top: board, entry } = saveScore(state.name, score));
@@ -228,7 +258,7 @@ function showResult() {
   $('result-teams').innerHTML = row(state.name, state.blue, 'you') + row(rival(), state.red, 'ai');
   renderWhy();
   renderTakeHome(solo, score);
-  $('btn-again').textContent = !solo ? 'New game' : won && state.coach < COACHES.length - 1 ? `Face the ${COACHES[state.coach + 1].name}` : 'Draft again';
+  $('btn-again').textContent = championRound ? 'Back to title' : !solo ? 'New game' : won && state.coach < COACHES.length - 1 ? `Face the ${COACHES[state.coach + 1].name}` : 'Draft again';
   $('btn-card').hidden = !solo;
   sound.play(won || duel ? 'win' : 'lose');
   announce(`${$('result-title').textContent}. ${solo ? `Score ${score}. ` : ''}${r.tip}`);
@@ -242,7 +272,7 @@ function showResult() {
 function renderRewind() {
   const el = $('rewind');
   el.hidden = false;
-  if (state.mode === 'duel') { el.hidden = true; return; }
+  if (state.mode === 'duel' || state.mode === 'champion') { el.hidden = true; return; }
   if (state.mode === 'rewind') {
     const now = findRewind(state.blue, state.red, state.coach, state.seed).before, was = state.before;
     el.innerHTML = `<h3>${now > was ? 'That pick was worth it' : 'The coach found another answer'}</h3><p>Your odds with the first draft were ${pct(was)}. With this one they are ${pct(now)}. Practice rounds stay off the board.</p>`;
@@ -277,7 +307,7 @@ function renderWhy() {
   const ex = explainDraft(state.blue, state.red);
   $('why-list').innerHTML = ex.map(e => {
     const gained = [...e.synergies, ...e.counters].map(x => x[0].toUpperCase() + x.slice(1)).join('. ');
-    const reply = e.answer ? `${rival()} answered with <b>${esc(e.answer.name)}</b>${e.answer.counters.length ? `: ${esc(e.answer.counters[0])}` : ''}.` : 'Last word was yours.';
+    const reply = e.answer ? `${esc(rival())} answered with <b>${esc(e.answer.name)}</b>${e.answer.counters.length ? `: ${esc(e.answer.counters[0])}` : ''}.` : 'Last word was yours.';
     return `<li aria-label="${esc(explainLine(e, rival()))}">${portrait(byId[e.id])}<div class="why-gain"><b>${esc(e.name)}</b> ${gained ? `${esc(gained)}.` : `Raw strength for the ${esc(e.phaseLabel)}.`}</div><div class="why-reply">${reply}</div></li>`;
   }).join('');
 }
@@ -312,10 +342,12 @@ function wrap(g, text, x, y, max, lh) {
 function start(mode = 'solo') {
   const field = $('player-name'), name = field.value.trim() || (mode === 'duel' ? 'Player 1' : '');
   if (!name) { field.focus(); field.reportValidity(); return; }
+  const opponent = mode === 'champion' ? cleanChampion(state.champion) : null;
+  if (mode === 'champion' && !opponent) return;
   cancelClock();
   const c = mode === 'solo' ? state.challenge : null;
   const seed = c ? c.seed : Date.now() >>> 0;
-  Object.assign(state, { mode, name, blue: [], red: [], turn: 0, seed, coach: c ? c.coach : mode === 'solo' ? state.coach : 0, result: null, suggest: null, rewind: null, token: {} });
+  Object.assign(state, { mode, name, blue: [], red: [], turn: 0, seed, coach: c ? c.coach : mode === 'solo' ? state.coach : 0, opponent, result: null, suggest: null, rewind: null, token: {} });
   $('ai-note').textContent = mode === 'duel' ? `${name} is yellow and Player 2 is teal. Pass the screen after each pick.` : '';
   show('screen-draft');
   nextTurn();
@@ -323,6 +355,7 @@ function start(mode = 'solo') {
 
 $('start-form').addEventListener('submit', e => { e.preventDefault(); start('solo'); });
 $('btn-duel').addEventListener('click', () => start('duel'));
+$('btn-champion').addEventListener('click', () => start('champion'));
 $('pool').addEventListener('click', e => {
   const b = e.target.closest('.hero');
   if (b && !b.disabled) humanCommit(b.dataset.id);
@@ -342,8 +375,10 @@ function toTitle() {
   clearCardDownload();
   clearTimeout(kiosk.idle);
   state.coach = 0; state.mode = 'solo'; state.token = {};
+  state.opponent = null;
   if (kiosk.on) $('player-name').value = '';
   show('screen-title');
+  renderChampion();
   renderBoard($('board-title'), loadBoard(), null);
   $('player-name').select();
 }
@@ -377,6 +412,7 @@ $('btn-card').addEventListener('click', async () => {
   }
 });
 
+renderChampion();
 renderBoard($('board-title'), loadBoard(), null);
 $('roster').innerHTML = HEROES.map(h => `<figure data-id="${h.id}">${portrait(h, { title: true })}<figcaption>${h.name}</figcaption></figure>`).join('');
 loadArt();

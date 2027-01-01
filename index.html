@@ -20,6 +20,10 @@
       <h1>Hero Draft<br><span>Arena</span></h1>
       <p class="lede">Five picks, six seconds each. The coach counter-picks you live. Win, and a tougher coach steps up.</p>
       <div id="challenge" class="challenge" hidden></div>
+      <section id="champion-panel" class="challenge" aria-live="polite">
+        <div id="champion-details"></div>
+        <button id="btn-champion" class="primary" type="button" hidden>Challenge</button>
+      </section>
       <form id="start-form" novalidate>
         <label class="name-row" for="player-name">Your tag</label>
         <div class="start-row">
@@ -61,6 +65,7 @@
     <div class="result-main">
       <h2 id="result-title"></h2>
       <div id="result-score" class="score"></div>
+      <p id="result-crown" class="tip" aria-live="polite"></p>
       <p id="result-tip" class="tip"></p>
       <div id="rewind" class="rewind"></div>
       <div class="actions">
