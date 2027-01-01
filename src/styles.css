@@ -98,6 +98,8 @@ input::placeholder{color:#8d7bb0}
 
 /* Second screen */
 body.board-mode .mute{display:none}.board-wrap{display:grid;grid-template-columns:1.6fr 1fr;gap:40px;margin-top:20px}
+.champion-heroes{display:flex;gap:8px;margin-top:12px}.champion-heroes span{flex:1;min-width:0;text-align:center;font-size:12px;font-weight:700}.champion-heroes svg{display:block;width:clamp(54px,7vw,80px);height:auto;margin:0 auto 4px;border-radius:10px}
+.board-champion{margin:18px 0 24px;padding:16px 20px;background:var(--panel);border:2px solid var(--line);border-radius:16px}.board-champion h2{color:var(--ai);font-size:clamp(22px,2.4vw,32px)}.board-champion p{margin:4px 0 0;font-size:clamp(16px,1.8vw,22px)}.board-champion .champion-heroes{max-width:620px}.board-champion .champion-heroes svg{width:clamp(56px,6.6vw,84px)}
 .board-live ol{list-style:none;padding:0;margin:0}.board-live li{display:flex;gap:20px;align-items:baseline;font-size:clamp(22px,2.4vw,34px);padding:9px 0;border-bottom:2px solid var(--line)}
 .board-live li span{width:1.6em;color:var(--soft)}.board-live li b{flex:1}.board-live em{font-style:normal;font-family:Bungee;color:var(--you)}.board-live li.lead{font-size:clamp(28px,3.4vw,48px)}
 .empty{font-size:28px}.board-stats svg{width:100%;height:auto;max-width:300px;border-radius:18px;display:block;margin-bottom:12px}.board-stats p{font-size:24px;margin:0 0 14px}.board-stats .num{font-size:56px;color:var(--ai);display:block;line-height:1}

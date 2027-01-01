@@ -4,8 +4,9 @@ import { playArena, loadArt } from './arena.js';
 import { heroIndexForKey, HERO_KEYS, pickAnnouncement } from './a11y.js';
 import { createSound } from './sound.js';
 import { championPick, championLine, cleanChampion } from './champion.js';
-import { readChampion, settleChampion } from './champion-store.js';
-import { isKiosk, boardDay, needsReset, msUntilMidnight, attractIndex, addRound, tallySummary, cleanBoard, cleanTally, KIOSK_IDLE_MS, ATTRACT_MS } from './booth.js';
+import { CHAMPION_KEY, readChampion, settleChampion } from './champion-store.js';
+import { BOARD_KEY, TALLY_KEY, championMarkup, paintBoardScreen, startBoardUpdates } from './booth-screen.js';
+import { isKiosk, msUntilMidnight, resetDailyData, attractIndex, addRound, tallySummary, cleanBoard, cleanTally, KIOSK_IDLE_MS, ATTRACT_MS } from './booth.js';
 import {
   PICK_ORDER, PICK_SECONDS, COACHES, coachRank, aiPick, autoPick, simulate, draftScore, explainDraft, explainLine,
   pickHints, findRewind, rewindLine, encodeDraft, decodeDraft,
@@ -13,13 +14,11 @@ import {
 import qrcode from '../vendor/qrcode.mjs';
 
 const $ = id => document.getElementById(id);
-const BOARD_KEY = 'tsd.leaderboard.v1';
 const getStorage = () => { try { return window.localStorage; } catch { return null; } };
 const sound = createSound(getStorage());
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 function announce(text) { const a = $('announcer'); a.textContent = ''; setTimeout(() => { a.textContent = text; }, 30); }
 const PUBLIC_URL = 'https://prashantkumar0075-hub.github.io/thirty-second-draft/';
-const TALLY_KEY = 'tsd.booth.v1';
 // mode: 'solo' plays a coach, 'champion' challenges the crown, 'duel' is two people on one screen, 'rewind' replays from one changed pick.
 const state = { mode: 'solo', coach: 0, name: '', blue: [], red: [], turn: 0, timer: null, left: PICK_SECONDS, seed: 1, result: null, stopArena: null, suggest: null, rewind: null, before: null, challenge: null, champion: null, opponent: null };
 state.champion = readChampion(getStorage());
@@ -35,9 +34,7 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 
 function renderChampion() {
   const champion = state.champion;
-  $('champion-details').innerHTML = champion
-    ? `<h2>${esc(champion.name)} holds the crown</h2><p>${esc(championLine(champion))} ${champion.defences} ${champion.defences === 1 ? 'defence' : 'defences'}.</p><div class="champion-heroes">${champion.heroes.map(id => `<span>${portrait(byId[id])}<b>${byId[id].name}</b></span>`).join('')}</div>`
-    : '<h2>The crown is open</h2><p>Win a solo round to become the champion.</p>';
+  $('champion-details').innerHTML = championMarkup(champion, { byId, portrait, championLine, esc }, 'Win a solo round to become the champion.');
   $('btn-champion').hidden = !champion;
 }
 
@@ -446,20 +443,18 @@ renderMute();
 
 // Booth second monitor: ?board=1 shows only the live top 10, updated from
 // the game window on the same machine through localStorage (no Wi-Fi needed).
+let refreshBoardScreen = null;
 if (new URLSearchParams(location.search).get('board') === '1') {
   document.body.classList.add('board-mode');
   show('screen-board');
   const paint = () => {
-    const top = loadBoard();
-    $('board-live').innerHTML = top.length
-      ? `<ol>${top.map((e, i) => `<li class="${i === 0 ? 'lead' : ''}"><span>${i + 1}</span><b>${esc(e.name)}</b><em>${e.score}</em></li>`).join('')}</ol>`
-      : '<p class="empty">No scores yet on this device. Be the first.</p>';
-    const t = tallySummary(loadTally());
-    $('board-stats').innerHTML = t ? `${portrait(byId[t.topHero])}<p>${byId[t.topHero].name} is the most drafted hero on this device.</p><p><span class="num">${t.rounds}</span> ${t.rounds === 1 ? 'round' : 'rounds'} recorded</p><p><span class="num">${t.beatRate}%</span> of them beat the coach</p>` : '';
+    paintBoardScreen({ storage: getStorage(), elements: {
+      boardLive: $('board-live'), boardStats: $('board-stats'), boardChampion: $('board-champion'),
+    }, byId, portrait, esc });
   };
+  refreshBoardScreen = paint;
   paint();
-  window.addEventListener('storage', e => { if (e.key === BOARD_KEY || e.key === null) paint(); });
-  setInterval(paint, 5000);
+  startBoardUpdates(window, paint);
 }
 
 // Booth kiosk mode: ?kiosk=1
@@ -470,11 +465,11 @@ function armIdle() {
   if (kiosk.on && $('screen-result').classList.contains('active')) kiosk.idle = setTimeout(toTitle, KIOSK_IDLE_MS);
 }
 function resetBoardIfNewDay() {
-  let day = null; try { day = localStorage.getItem(DAY_KEY); } catch { /* ignore */ }
   const now = new Date();
-  if (needsReset(day, now)) {
-    try { localStorage.removeItem(BOARD_KEY); localStorage.removeItem(TALLY_KEY); localStorage.setItem(DAY_KEY, boardDay(now)); } catch { /* ignore */ }
+  if (resetDailyData(getStorage(), { day: DAY_KEY, board: BOARD_KEY, tally: TALLY_KEY, champion: CHAMPION_KEY }, now)) {
+    saveChampion(null);
     if ($('screen-title').classList.contains('active')) renderBoard($('board-title'), [], null);
+    refreshBoardScreen?.();
   }
   setTimeout(resetBoardIfNewDay, msUntilMidnight(new Date()) + 1000);
 }

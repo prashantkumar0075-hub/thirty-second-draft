@@ -18,6 +18,18 @@ export function needsReset(storedDay, now) {
   return storedDay !== boardDay(now);
 }
 
+export function resetDailyData(storage, keys, now) {
+  let storedDay = null;
+  try { storedDay = storage?.getItem(keys.day) ?? null; } catch { /* ignore */ }
+  if (!needsReset(storedDay, now)) return false;
+
+  for (const key of [keys.board, keys.tally, keys.champion]) {
+    try { storage?.removeItem(key); } catch { /* ignore */ }
+  }
+  try { storage?.setItem(keys.day, boardDay(now)); } catch { /* ignore */ }
+  return true;
+}
+
 export function msUntilMidnight(now) {
   const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
   return next - now;
